@@ -39,6 +39,8 @@ import {
   clearPurchaseRowQtyDependents,
   computeInvoiceTotalsFromItems,
   focusLastItemRow,
+  resolveProductTaxFromItem,
+  invoiceLineHasProductTax,
 } from "@/app/utilsComponents/invoiceFormUtils";
 import NextDocumentNumberField from "@/app/formComponents/NextDocumentNumberField";
 import DocumentAttachmentsField from "@/app/utilsComponents/DocumentAttachments";
@@ -64,14 +66,13 @@ const emptyRow = () => ({
   discountAmt: 0,
   taxableValue: 0,
   taxPercent: 0,
+  taxMasterId: "",
   sgst: 0,
   cgst: 0,
   total: 0,
 });
 
 // ── Recalculate one row ───────────────────────────────────────
-const DEFAULT_GST_PERCENT = 18;
-
 const calcRow = (row: any) => {
   const qty = Number(row.qty) || 0;
   const rate = Number(row.rate) || 0;
@@ -79,9 +80,15 @@ const calcRow = (row: any) => {
   const grossAmt = Number((qty * rate).toFixed(2));
   const discountAmt = Number(((grossAmt * discount) / 100).toFixed(2));
   const taxableValue = Number((grossAmt - discountAmt).toFixed(2));
-  const taxPercent = Number(row.taxPercent) || DEFAULT_GST_PERCENT;
-  const sgst = Number(((taxableValue * taxPercent) / 200).toFixed(2));
-  const cgst = Number(((taxableValue * taxPercent) / 200).toFixed(2));
+  const taxPercent = Number(row.taxPercent) || 0;
+  const sgst =
+    taxPercent > 0
+      ? Number(((taxableValue * taxPercent) / 200).toFixed(2))
+      : 0;
+  const cgst =
+    taxPercent > 0
+      ? Number(((taxableValue * taxPercent) / 200).toFixed(2))
+      : 0;
   const total = Number((taxableValue + sgst + cgst).toFixed(2));
   return {
     ...row,
@@ -295,6 +302,8 @@ export default function PurchaseInvoiceForm({
       }
     }
 
+    const { taxPercent, taxMasterId } = resolveProductTaxFromItem(item);
+
     const updated = clearPurchaseRowQtyDependents({
       ...emptyRow(),
       itemId,
@@ -306,7 +315,8 @@ export default function PurchaseInvoiceForm({
         typeof item?.uomId === "object"
           ? `${item?.uomId?.name} (${item?.uomId?.shortCode})`
           : "",
-      taxPercent: Number(item?.taxPercent) || 18,
+      taxPercent,
+      taxMasterId,
       rate: String(itemPurchaseRate(item) || ""),
     });
     setFieldValue(`items[${index}]`, calcRow(updated));
@@ -336,6 +346,7 @@ export default function PurchaseInvoiceForm({
     roundOff,
     cashDiscountAmt,
     grandTotal,
+    hasTax,
   } = computeInvoiceTotalsFromItems(values.items, values.cashDiscountAmt);
 
   return (
@@ -531,9 +542,19 @@ export default function PurchaseInvoiceForm({
                           <th className="px-3 py-3 text-right w-32">
                             Taxable Value
                           </th>
-                          {/* <th className="px-3 py-3 text-right w-16">Tax%</th> */}
-                          <th className="px-3 py-3 text-right w-24">SGST</th>
-                          <th className="px-3 py-3 text-right w-24">CGST</th>
+                          {hasTax && (
+                            <>
+                              <th className="px-3 py-3 text-right w-16">
+                                GST %
+                              </th>
+                              <th className="px-3 py-3 text-right w-24">
+                                SGST
+                              </th>
+                              <th className="px-3 py-3 text-right w-24">
+                                CGST
+                              </th>
+                            </>
+                          )}
                           <th className="px-3 py-3 text-right w-28">Total</th>
                           <th className="px-3 py-3 w-10"></th>
                         </tr>
@@ -692,20 +713,27 @@ export default function PurchaseInvoiceForm({
                                 {row.taxableValue.toFixed(2)}
                               </td>
 
-                              {/* Tax% — auto */}
-                              {/* <td className="px-3 py-2 text-right text-gray-500 text-xs">
-                                {row.taxPercent}%
-                              </td> */}
-
-                              {/* SGST — auto */}
-                              <td className="px-3 py-2 text-right text-gray-700">
-                                {row.sgst.toFixed(2)}
-                              </td>
-
-                              {/* CGST — auto */}
-                              <td className="px-3 py-2 text-right text-gray-700">
-                                {row.cgst.toFixed(2)}
-                              </td>
+                              {hasTax && (
+                                <>
+                                  <td className="px-3 py-2 text-right text-gray-500 text-xs">
+                                    {invoiceLineHasProductTax(row)
+                                      ? `${row.taxPercent}%`
+                                      : "—"}
+                                  </td>
+                                  <td className="px-3 py-2 text-right text-gray-700">
+                                    {invoiceLineHasProductTax(row) &&
+                                    row.sgst > 0
+                                      ? row.sgst.toFixed(2)
+                                      : "—"}
+                                  </td>
+                                  <td className="px-3 py-2 text-right text-gray-700">
+                                    {invoiceLineHasProductTax(row) &&
+                                    row.cgst > 0
+                                      ? row.cgst.toFixed(2)
+                                      : "—"}
+                                  </td>
+                                </>
+                              )}
 
                               {/* Total — auto */}
                               <td className="px-3 py-2 text-right font-medium text-gray-800">
@@ -753,20 +781,24 @@ export default function PurchaseInvoiceForm({
                   <span>₹ {netAmount.toFixed(2)}</span>
                 </div>
 
-                <div className="flex justify-between text-gray-600">
-                  <span>Total SGST</span>
-                  <span>₹ {totalSGST.toFixed(2)}</span>
-                </div>
+                {hasTax && (
+                  <>
+                    <div className="flex justify-between text-gray-600">
+                      <span>Total SGST</span>
+                      <span>₹ {totalSGST.toFixed(2)}</span>
+                    </div>
 
-                <div className="flex justify-between text-gray-600">
-                  <span>Total CGST</span>
-                  <span>₹ {totalCGST.toFixed(2)}</span>
-                </div>
+                    <div className="flex justify-between text-gray-600">
+                      <span>Total CGST</span>
+                      <span>₹ {totalCGST.toFixed(2)}</span>
+                    </div>
 
-                <div className="flex justify-between text-gray-600">
-                  <span>Total Tax</span>
-                  <span>₹ {totalTax.toFixed(2)}</span>
-                </div>
+                    <div className="flex justify-between text-gray-600">
+                      <span>Total Tax</span>
+                      <span>₹ {totalTax.toFixed(2)}</span>
+                    </div>
+                  </>
+                )}
 
                 <div className="flex justify-between font-medium text-gray-800 border-t pt-2">
                   <span>Total</span>

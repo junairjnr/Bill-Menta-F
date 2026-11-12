@@ -87,11 +87,46 @@ export function mergeDuplicateInvoiceItems<
   return { items: result, merged };
 }
 
+/** Product master: GST applies only when a tax slab (taxMasterId) is set. */
+export function resolveProductTaxFromItem(item: any): {
+  taxPercent: number;
+  taxMasterId: string;
+} {
+  if (!item) return { taxPercent: 0, taxMasterId: "" };
+  const taxMaster =
+    typeof item?.taxMasterId === "object" && item.taxMasterId
+      ? item.taxMasterId
+      : null;
+  const taxMasterId =
+    taxMaster?._id ??
+    (typeof item?.taxMasterId === "string" && String(item.taxMasterId).trim()
+      ? String(item.taxMasterId)
+      : "");
+  if (!taxMasterId) {
+    return { taxPercent: 0, taxMasterId: "" };
+  }
+  const taxPercent = Number(taxMaster?.taxPercent ?? item?.taxPercent) || 0;
+  return { taxPercent, taxMasterId };
+}
+
+export function invoiceLineHasProductTax(row: {
+  taxPercent?: number | string;
+}): boolean {
+  return (Number(row.taxPercent) || 0) > 0;
+}
+
+export function invoiceFormHasProductTax(
+  items: { taxPercent?: number | string }[]
+): boolean {
+  return items.some(invoiceLineHasProductTax);
+}
+
 type InvoiceLineTotals = {
   taxableValue: number;
   sgst: number;
   cgst: number;
   igst?: number;
+  taxPercent?: number | string;
 };
 
 /** Shared invoice summary totals from line rows (sales & purchase forms). */
@@ -125,7 +160,8 @@ export function computeInvoiceTotalsFromItems(
     roundOff,
     cashDiscountAmt,
     grandTotal,
-    hasTax: totalTax > 0,
+    hasTax:
+      totalTax > 0 || items.some((r) => invoiceLineHasProductTax(r)),
   };
 }
 

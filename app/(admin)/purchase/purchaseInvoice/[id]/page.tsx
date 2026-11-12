@@ -47,6 +47,7 @@ export default function PurchaseViewPage() {
 
   const cashDiscountAmt = invoice.cashDiscountAmt ?? 0;
   const billTotal = invoice.billTotal ?? invoice.grandTotal + cashDiscountAmt;
+  const hasTax = (invoice.totalTax ?? 0) > 0;
 
   return (
     <BackPanel
@@ -148,9 +149,13 @@ export default function PurchaseViewPage() {
                   <th className="px-4 py-3 text-right font-medium">Qty</th>
                   <th className="px-4 py-3 text-right font-medium">Disc %</th>
                   <th className="px-4 py-3 text-right font-medium">Taxable</th>
-                  <th className="px-4 py-3 text-right font-medium">Tax%</th>
-                  <th className="px-4 py-3 text-right font-medium">SGST</th>
-                  <th className="px-4 py-3 text-right font-medium">CGST</th>
+                  {hasTax && (
+                    <>
+                      <th className="px-4 py-3 text-right font-medium">Tax%</th>
+                      <th className="px-4 py-3 text-right font-medium">SGST</th>
+                      <th className="px-4 py-3 text-right font-medium">CGST</th>
+                    </>
+                  )}
                   <th className="px-4 py-3 text-right font-medium">Total</th>
                 </tr>
               </thead>
@@ -171,9 +176,19 @@ export default function PurchaseViewPage() {
                       {(item.discount ?? 0) > 0 ? `${item.discount}%` : "—"}
                     </td>
                     <td className="px-4 py-3 text-right">₹{item.taxableValue.toFixed(2)}</td>
-                    <td className="px-4 py-3 text-right text-gray-500">{item.taxPercent}%</td>
-                    <td className="px-4 py-3 text-right">₹{item.sgst.toFixed(2)}</td>
-                    <td className="px-4 py-3 text-right">₹{item.cgst.toFixed(2)}</td>
+                    {hasTax && (
+                      <>
+                        <td className="px-4 py-3 text-right text-gray-500">
+                          {item.taxPercent > 0 ? `${item.taxPercent}%` : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {item.sgst > 0 ? `₹${item.sgst.toFixed(2)}` : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {item.cgst > 0 ? `₹${item.cgst.toFixed(2)}` : "—"}
+                        </td>
+                      </>
+                    )}
                     <td className="px-4 py-3 text-right font-semibold">₹{item.total.toFixed(2)}</td>
                   </tr>
                 ))}
@@ -188,18 +203,22 @@ export default function PurchaseViewPage() {
                 <span>Taxable Value</span>
                 <span className="font-medium">₹ {invoice.netAmount.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between border-b py-1.5 text-gray-600">
-                <span>Total SGST</span>
-                <span>₹ {invoice.totalSGST.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between border-b py-1.5 text-gray-600">
-                <span>Total CGST</span>
-                <span>₹ {invoice.totalCGST.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between border-b py-1.5 text-gray-600">
-                <span>Total Tax</span>
-                <span>₹ {invoice.totalTax.toFixed(2)}</span>
-              </div>
+              {hasTax && (
+                <>
+                  <div className="flex justify-between border-b py-1.5 text-gray-600">
+                    <span>Total SGST</span>
+                    <span>₹ {invoice.totalSGST.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between border-b py-1.5 text-gray-600">
+                    <span>Total CGST</span>
+                    <span>₹ {invoice.totalCGST.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between border-b py-1.5 text-gray-600">
+                    <span>Total Tax</span>
+                    <span>₹ {invoice.totalTax.toFixed(2)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between border-b py-1.5 font-semibold text-gray-800">
                 <span>Total</span>
                 <span>₹ {invoice.total.toFixed(2)}</span>

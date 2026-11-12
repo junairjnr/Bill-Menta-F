@@ -53,6 +53,7 @@ import {
   clearInvoiceRowQtyDependents,
   computeInvoiceTotalsFromItems,
   focusLastItemRow,
+  resolveProductTaxFromItem,
 } from "@/app/utilsComponents/invoiceFormUtils";
 import NextDocumentNumberField from "@/app/formComponents/NextDocumentNumberField";
 import {
@@ -114,17 +115,7 @@ const emptyRow = (): SalesItemRow => ({
   defaultTaxMasterId: "",
 });
 
-const resolveItemTax = (item: any) => {
-  const taxMaster =
-    typeof item?.taxMasterId === "object" && item.taxMasterId
-      ? item.taxMasterId
-      : null;
-  const taxPercent = Number(taxMaster?.taxPercent ?? item?.taxPercent) || 0;
-  const taxMasterId =
-    taxMaster?._id ??
-    (typeof item?.taxMasterId === "string" ? item.taxMasterId : "");
-  return { taxPercent, taxMasterId };
-};
+const resolveItemTax = (item: any) => resolveProductTaxFromItem(item);
 
 const calcRow = (
   row: SalesItemRow,
