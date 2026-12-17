@@ -2,7 +2,7 @@
 
 export const logger = (
   label: string,
-  data?: any,
+  data?: unknown,
   enabled: boolean = true
 ) => {
   if (!enabled || process.env.NODE_ENV === "production") return;

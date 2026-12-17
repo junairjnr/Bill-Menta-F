@@ -167,6 +167,7 @@ export default function SalesInvoiceListPage() {
                     {/* Invoice No */}
                     <td className="px-5 py-4 font-medium text-gray-800">
                       {inv.invoiceNo}
+                      {inv.cancellation?.status === "pending" && <span className="block text-xs text-amber-700">Cancellation pending</span>}
                     </td>
 
                     {/* Date */}

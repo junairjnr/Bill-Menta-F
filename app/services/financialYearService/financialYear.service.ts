@@ -1,10 +1,10 @@
 import axiosInstance from "@/app/api/axios";
 
-import { ApiResponse, FY, PaginatedData, QueryParams } from "@/app/types";
+import { ApiResponse, FY, QueryParams } from "@/app/types";
 
 export const fyService = {
-  getAll: async (params?: QueryParams): Promise<PaginatedData<FY>> => {
-    const res = await axiosInstance.get<ApiResponse<PaginatedData<FY>>>(
+  getAll: async (params?: QueryParams): Promise<FY[]> => {
+    const res = await axiosInstance.get<ApiResponse<FY[]>>(
       "/financial-years",
       { params }
     );

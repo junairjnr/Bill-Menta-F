@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { priceLevelService } from "@/app/services/masterServices/priceLevel/priceLevel.service";
 import { CreatePriceLevelPayload, QueryParams } from "@/app/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ export const useCreatePriceLevel = () => {
       qc.invalidateQueries({ queryKey: ["price-levels"] });
       toast.success("Price Level created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create Price Level"
       );
@@ -47,7 +48,7 @@ export const useUpdatePriceLevel = () => {
       qc.invalidateQueries({ queryKey: ["price-levels"] });
       toast.success("Price Level updated successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to update Price Level"
       );
@@ -63,7 +64,7 @@ export const useDeletePriceLevel = () => {
       qc.invalidateQueries({ queryKey: ["price-levels"] });
       toast.success("Price Level deleted successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to delete Price Level"
       );

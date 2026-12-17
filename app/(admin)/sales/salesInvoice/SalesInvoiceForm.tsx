@@ -1,5 +1,7 @@
 "use client";
 
+import type { SelectedProduct, Customer } from "@/app/types";
+
 import { useFormik, FieldArray, FormikProvider, getIn } from "formik";
 import * as Yup from "yup";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -27,7 +29,7 @@ import {
 import { itemService } from "@/app/services/masterServices/item/item.service";
 import { toOption, type SelectOption } from "@/app/formComponents/selectTypes";
 import { Quotation, SalesItemRow } from "@/app/types";
-import { useBranchStore } from "@/app/store/branch/branch.store";
+import { useCurrentBranch } from "@/app/hooks/branchHook/useCurrentBranch";
 import { SALES_INVOICE_FORM_ID } from "@/app/utilsComponents/form-footer";
 import FormSelect from "@/app/formComponents/FormSelect";
 import FormSelectWithAdd from "@/app/formComponents/FormSelectWithAdd";
@@ -115,7 +117,7 @@ const emptyRow = (): SalesItemRow => ({
   defaultTaxMasterId: "",
 });
 
-const resolveItemTax = (item: any) => resolveProductTaxFromItem(item);
+const resolveItemTax = (item: SelectedProduct) => resolveProductTaxFromItem(item);
 
 const calcRow = (
   row: SalesItemRow,
@@ -172,7 +174,7 @@ export default function SalesInvoiceForm({
   useEffect(() => {
     onPendingChange?.(isPending);
   }, [isPending, onPendingChange]);
-  const activeBranch = useBranchStore((s) => s.activeBranch);
+  const { data: activeBranch } = useCurrentBranch();
 
   // ── API Data ──────────────────────────────────────────────
   const { data: priceLevelData } = usePriceLevels();
@@ -316,6 +318,7 @@ export default function SalesInvoiceForm({
   const formik = useFormik({
     initialValues: {
       invoiceDate: today,
+      dueDate: "",
       salesType: "retail" as "retail" | "wholesale",
       priceLevelId: "",
       customerId: "",
@@ -372,6 +375,7 @@ export default function SalesInvoiceForm({
 
       const payload = {
         invoiceDate: values.invoiceDate,
+        dueDate: values.dueDate || undefined,
         salesType: values.salesType,
         ...(values.priceLevelId ? { priceLevelId: values.priceLevelId } : {}),
         customerId: values.customerId,
@@ -421,8 +425,10 @@ export default function SalesInvoiceForm({
 
   const { data: warehouseStock } = useWarehouseStock(values.warehouseId);
 
-  valuesRef.current = values;
-  activePriceLevelPctRef.current = activePriceLevelPct;
+  useEffect(() => {
+    valuesRef.current = values;
+    activePriceLevelPctRef.current = activePriceLevelPct;
+  }, [values, activePriceLevelPct]);
 
   const stockByItemId = useMemo(() => {
     const map = new Map<string, number>();
@@ -592,7 +598,6 @@ export default function SalesInvoiceForm({
 
   useEffect(() => {
     if (presetQuotationId) {
-      setSelectedQuotationId(presetQuotationId);
       lastAppliedQuotationIdRef.current = "";
     }
   }, [presetQuotationId]);
@@ -658,7 +663,7 @@ export default function SalesInvoiceForm({
   const handlePriceLevelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value;
     setFieldValue("priceLevelId", id);
-    const pl = priceLevels.find((p: any) => p._id === id);
+    const pl = priceLevels.find((p) => p._id === id);
     const pct = Number(pl?.taxPercent ?? 0);
     setActivePriceLevelPct(pct);
     const updatedItems = values.items.map((row) =>
@@ -672,8 +677,8 @@ export default function SalesInvoiceForm({
     setFieldValue("items", updatedItems);
   };
 
-  const fillCustomerDetails = (customerId: string, customerData?: any) => {
-    const customer = customerData;
+  const fillCustomerDetails = (customerId: string, customerData?: unknown) => {
+    const customer = customerData as Customer | undefined;
     if (customer) {
       setCustomerDetails({
         gstin: customer.gstin || "",
@@ -705,7 +710,7 @@ export default function SalesInvoiceForm({
   };
 
   // ── Item select ───────────────────────────────────────────
-  const applyItemToRow = (index: number, item: any) => {
+  const applyItemToRow = (index: number, item: SelectedProduct, scanned = false) => {
     const current = valuesRef.current.items[index] ?? emptyRow();
     const priceLevelPct = activePriceLevelPctRef.current;
     const { taxPercent, taxMasterId } = resolveItemTax(item);
@@ -730,10 +735,13 @@ export default function SalesInvoiceForm({
       defaultTaxPercent: taxPercent,
       defaultTaxMasterId: taxMasterId,
     });
-    updateRow(
-      index,
-      calcRow(updated, priceLevelPct, supplierStateCode, placeOfSupplyStateCode)
-    );
+    const calculated = calcRow(scanned ? { ...updated, qty: "1" } : updated,
+      priceLevelPct, supplierStateCode, placeOfSupplyStateCode);
+    if (index === valuesRef.current.items.length) {
+      setFieldValue("items", [...valuesRef.current.items, calculated]);
+    } else {
+      updateRow(index, calculated);
+    }
 
     const available = getAvailableQty(String(item?._id ?? item?.id ?? ""));
     if (available !== null && available <= 0) {
@@ -745,17 +753,46 @@ export default function SalesInvoiceForm({
     }
   };
 
+  const [scanCode, setScanCode] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const scan = async () => {
+    if (scanning || !scanCode.trim()) return;
+    if (!values.warehouseId || !warehouseStock) return toast.error("Select a warehouse and wait for stock to load");
+    setScanning(true);
+    try {
+      const item = await itemService.scan(scanCode.trim());
+      if (valuesRef.current.warehouseId !== values.warehouseId) return;
+      const rows = valuesRef.current.items;
+      const existing = rows.findIndex(row => row.itemId === item._id);
+      const quantity = (Number(rows[existing]?.qty) || 0) + 1;
+      if (quantity > (getAvailableQty(item._id) ?? 0)) return toast.error("Insufficient stock for " + item.name);
+      if (existing >= 0) {
+        updateRow(existing, calcRow({ ...rows[existing], qty: String(quantity) },
+          activePriceLevelPctRef.current, supplierStateCode, placeOfSupplyStateCode));
+      } else {
+        const blank = rows.findIndex(row => !row.itemId);
+        applyItemToRow(blank < 0 ? rows.length : blank, item, true);
+      }
+      resetPaymentInputs();
+      setScanCode("");
+    } catch (error) {
+      toast.error((error as { response?: { data?: { message?: string } } }).response?.data?.message || "Unable to look up barcode");
+    } finally {
+      setScanning(false);
+    }
+  };
+
   const handleItemSelect = async (
     index: number,
     itemId: string,
-    itemData?: any
+    itemData?: unknown
   ) => {
     if (!itemId) {
       updateRow(index, { ...emptyRow(), slNo: index + 1 });
       return;
     }
 
-    let item = itemData;
+    let item = itemData as SelectedProduct | undefined;
     if (!item) {
       try {
         item = await itemService.getOne(itemId);
@@ -1019,6 +1056,10 @@ export default function SalesInvoiceForm({
                 error={errors.invoiceDate}
               />
 
+              <FormDateInput label="Due date" name="dueDate" enterNav
+                value={values.dueDate} min={values.invoiceDate}
+                onChange={handleChange} onBlur={handleBlur} />
+
               {/* Sales Type */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -1055,7 +1096,7 @@ export default function SalesInvoiceForm({
                 value={values.priceLevelId}
                 enterNav
                 placeholder="Select price level (optional)"
-                options={priceLevels.map((pl: any) => ({
+                options={priceLevels.map((pl) => ({
                   label: `${pl.name} (${pl.taxPercent}%)`,
                   value: pl._id,
                 }))}
@@ -1296,6 +1337,19 @@ export default function SalesInvoiceForm({
                   </span>
                 )}
               </h3>
+              <div className="flex gap-2">
+                <input aria-label="Scan barcode or item code" placeholder="Scan barcode or item code"
+                  className="w-48 rounded-md border px-3 py-2 text-sm" value={scanCode}
+                  readOnly={scanning} onChange={event => setScanCode(event.target.value)}
+                  onKeyDown={event => {
+                    event.stopPropagation();
+                    if (event.key === "Enter") { event.preventDefault(); void scan(); }
+                  }} />
+                <button type="button" disabled={scanning || !scanCode.trim()} onClick={scan}
+                  className="rounded-md bg-emerald-700 px-3 text-sm text-white disabled:opacity-50">
+                  {scanning ? "Checking…" : "Add"}
+                </button>
+              </div>
             </div>
 
             <FieldArray name="items">

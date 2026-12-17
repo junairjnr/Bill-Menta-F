@@ -43,6 +43,9 @@ interface SalesReturnFormProps {
   onPendingChange?: (pending: boolean) => void;
 }
 
+import { useCurrentBranch } from "@/app/hooks/branchHook/useCurrentBranch";
+import { calculateLineGst, stateCodeFromGstin } from "@/app/utils/gstTax";
+
 type ReturnMode = "invoice" | "manual";
 
 type ReturnQtyRow = {
@@ -54,11 +57,13 @@ type ReturnQtyRow = {
   originalQty: number;
   returnedQty: number;
   returnableQty: number;
+  needsCost?: boolean;
   returnQty: string;
 };
 
 type ManualLine = {
   key: string;
+  avgCost: string;
   itemId: string;
   itemName: string;
   baseRate: number;
@@ -68,17 +73,16 @@ type ManualLine = {
   discount: string;
 };
 
-const calcManualLineTotals = (line: ManualLine) => {
+const calcManualLineTotals = (line: ManualLine, supplierStateCode: string, placeOfSupplyStateCode: string) => {
   const rate = Number(line.rate) || 0;
   const qty = Number(line.qty) || 0;
   const discount = Number(line.discount) || 0;
   const grossAmt = Number((rate * qty).toFixed(2));
   const discountAmt = Number(((grossAmt * discount) / 100).toFixed(2));
   const taxableValue = Number((grossAmt - discountAmt).toFixed(2));
-  const sgst = Number(((taxableValue * 9) / 100).toFixed(2));
-  const cgst = Number(((taxableValue * 9) / 100).toFixed(2));
-  const total = Number((taxableValue + sgst + cgst).toFixed(2));
-  return { taxableValue, sgst, cgst, total };
+  const { sgst, cgst, igst } = calculateLineGst({ taxableValue, taxPercent: line.taxPercent, supplierStateCode, placeOfSupplyStateCode });
+  const total = Number((taxableValue + sgst + cgst + igst).toFixed(2));
+  return { taxableValue, sgst, cgst, igst, total };
 };
 
 const applyPriceLevelRate = (baseRate: number, priceLevelPct: number) =>
@@ -92,6 +96,7 @@ const newManualLine = (): ManualLine => ({
   key: `${Date.now()}-${Math.random()}`,
   itemId: "",
   itemName: "",
+  avgCost: "",
   baseRate: 0,
   taxPercent: 0,
   qty: "",
@@ -106,14 +111,14 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
 
   const [returnMode, setReturnMode] = useState<ReturnMode>("invoice");
   const [invoiceId, setInvoiceId] = useState(presetInvoiceId);
-  const [returnDate, setReturnDate] = useState(new Date().toISOString().split("T")[0]);
+  const [selectedDate, setReturnDate] = useState(new Date().toISOString().split("T")[0]);
   const [notes, setNotes] = useState("");
   const [returnQtys, setReturnQtys] = useState<Record<string, string>>({});
 
   const [customerId, setCustomerId] = useState("");
   const [customerOption, setCustomerOption] = useState<SelectOption | null>(null);
   const [warehouseId, setWarehouseId] = useState("");
-  const [salesType, setSalesType] = useState<"retail" | "wholesale">("retail");
+  const [selectedType, setSalesType] = useState<"retail" | "wholesale">();
   const [priceLevelId, setPriceLevelId] = useState("");
   const [activePriceLevelPct, setActivePriceLevelPct] = useState(0);
   const prevSalesTypeRef = useRef<"retail" | "wholesale" | null>(null);
@@ -131,36 +136,28 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
   const { data: priceLevelData } = usePriceLevels({ isActive: true });
   const { data: companySettings } = useCompanySettings();
 
-  useEffect(() => {
-    const defaultType = companySettings?.defaultSalesType;
-    if (defaultType) setSalesType(defaultType);
-  }, [companySettings?._id, companySettings?.defaultSalesType]);
+  const salesType = selectedType ?? companySettings?.defaultSalesType ?? "retail";
 
-  useEffect(() => {
-    if (prevSalesTypeRef.current === null) {
-      prevSalesTypeRef.current = salesType;
-      return;
-    }
-    if (prevSalesTypeRef.current === salesType) return;
-    prevSalesTypeRef.current = salesType;
-    setCustomerId("");
-    setCustomerOption(null);
-  }, [salesType]);
-
+  const [costs, setCosts] = useState<Record<string, string>>({});
+  const { data: branch } = useCurrentBranch();
+  const customer = customerOption?.data as { gstin?: string; address?: { stateCode?: string } } | undefined;
+  const origin = branch?.address?.stateCode || stateCodeFromGstin(branch?.gstin);
+  const destination = customer?.address?.stateCode || stateCodeFromGstin(customer?.gstin);
   const manualTotals = useMemo(() => {
     return manualLines.reduce(
       (acc, line) => {
         if (!line.itemId || !Number(line.qty)) return acc;
-        const row = calcManualLineTotals(line);
+        const row = calcManualLineTotals(line, origin, destination);
         acc.netAmount += row.taxableValue;
         acc.totalSGST += row.sgst;
+        acc.totalIGST += row.igst;
         acc.totalCGST += row.cgst;
         acc.grandTotal += row.total;
         return acc;
       },
-      { netAmount: 0, totalSGST: 0, totalCGST: 0, grandTotal: 0 }
+      { netAmount: 0, totalSGST: 0, totalIGST: 0, totalCGST: 0, grandTotal: 0 }
     );
-  }, [manualLines]);
+  }, [manualLines, origin, destination]);
 
   const confirmedInvoices = useMemo(
     () => (invoiceList?.data ?? []).filter((inv) => inv.status === "confirmed"),
@@ -201,23 +198,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
     onPendingChange?.(isPending);
   }, [isPending, onPendingChange]);
 
-  useEffect(() => {
-    if (!allowPastDates && returnDate !== today) {
-      setReturnDate(today);
-    }
-  }, [allowPastDates, today, returnDate]);
-
-  useEffect(() => {
-    if (!returnable?.items) {
-      setReturnQtys({});
-      return;
-    }
-    const next: Record<string, string> = {};
-    for (const row of returnable.items) {
-      next[row.invoiceItemId] = "";
-    }
-    setReturnQtys(next);
-  }, [returnable]);
+  const returnDate = allowPastDates ? selectedDate : today;
 
   const rows: ReturnQtyRow[] = useMemo(() => {
     if (!returnable?.items) return [];
@@ -244,6 +225,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
         originalQty: row.originalQty,
         returnedQty: row.returnedQty,
         returnableQty: row.returnableQty,
+        needsCost: row.needsCost,
         returnQty: returnQtys[row.invoiceItemId] ?? "",
       };
     });
@@ -318,6 +300,8 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
         .map((line) => ({
           itemId: line.itemId,
           qty: Number(line.qty),
+          taxPercent: line.taxPercent,
+          avgCost: line.avgCost === "" ? undefined : Number(line.avgCost),
           rate: Number(line.rate),
           discount: Number(line.discount) || 0,
         }))
@@ -327,6 +311,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
         toast.error("Add at least one item with quantity");
         return;
       }
+      if (items.some(line => line.avgCost == null)) return toast.error("Enter original unit cost for each item");
       if (items.some((line) => !line.rate || line.rate <= 0)) {
         toast.error("Enter rate for each return line");
         return;
@@ -358,6 +343,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
       .map((row) => ({
         invoiceItemId: row.invoiceItemId,
         qty: Number(row.returnQty),
+        avgCost: row.needsCost && costs[row.invoiceItemId] ? Number(costs[row.invoiceItemId]) : undefined,
       }))
       .filter((row) => row.qty > 0);
 
@@ -368,6 +354,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
 
     for (const row of rows) {
       const qty = Number(row.returnQty);
+      if (qty > 0 && row.needsCost && !costs[row.invoiceItemId]) return toast.error("Enter the original unit cost");
       if (qty > 0 && qty > row.returnableQty + 0.0001) {
         toast.error(
           `Return qty exceeds returnable qty (${row.returnableQty}) for line ${row.slNo}`
@@ -448,6 +435,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                   options={invoiceOptions}
                   placeholder="Select invoice..."
                   onChange={(e) => {
+                    setReturnQtys({});
                     setInvoiceId(e.target.value);
                     setReturnQtys({});
                   }}
@@ -468,7 +456,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                       <button
                         key={type}
                         type="button"
-                        onClick={() => setSalesType(type)}
+                        onClick={() => { if (type !== salesType) { setCustomerId(""); setCustomerOption(null); setSalesType(type); } }}
                         className={`rounded-md border px-4 py-2 text-sm font-medium transition ${
                           salesType === type
                             ? "border-[#1E2235] bg-[#1E2235] text-white"
@@ -626,7 +614,13 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                 {rows.map((row) => (
                   <tr key={row.invoiceItemId} className="border-t hover:bg-gray-50">
                     <td className="px-3 py-2 text-gray-400 text-xs text-center">{row.slNo}</td>
-                    <td className="px-3 py-2 font-medium text-gray-800">{row.itemName}</td>
+                    <td className="px-3 py-2 font-medium text-gray-800">{row.itemName}
+                      {row.needsCost && <label className="block mt-2 text-xs">Original unit cost
+                        <input type="number" min={0} step="any" className="ml-2 w-24 border-b"
+                          value={costs[row.invoiceItemId] ?? ""}
+                          onChange={e => setCosts(prev => ({ ...prev, [row.invoiceItemId]: e.target.value }))} />
+                      </label>}
+                    </td>
                     <td className="px-3 py-2 text-gray-500">{row.hsn}</td>
                     <td className="px-3 py-2 text-right">₹{row.rate.toFixed(2)}</td>
                     <td className="px-3 py-2 text-right">{row.originalQty}</td>
@@ -684,7 +678,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                   <th className="px-3 py-3 text-right w-28">Rate</th>
                   <th className="px-3 py-3 text-right w-24">Disc %</th>
                   <th className="px-3 py-3 text-right w-28">Taxable</th>
-                  <th className="px-3 py-3 text-right w-24">SGST</th>
+                  <th className="px-3 py-3 text-right w-24">{manualTotals.totalIGST ? "IGST" : "SGST"}</th>
                   <th className="px-3 py-3 text-right w-24">CGST</th>
                   <th className="px-3 py-3 text-right w-28">Total</th>
                   <th className="px-3 py-3 w-10"></th>
@@ -692,7 +686,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
               </thead>
               <tbody>
                 {manualLines.map((line, index) => {
-                  const rowTotals = calcManualLineTotals(line);
+                  const rowTotals = calcManualLineTotals(line, origin, destination);
                   return (
                   <tr key={line.key} className="border-t hover:bg-gray-50">
                     <td className="px-3 py-2 text-gray-400 text-xs text-center">{index + 1}</td>
@@ -770,6 +764,11 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                         }
                         className="w-full border-b border-gray-300 bg-transparent py-1 text-sm text-right outline-none focus:border-blue-600"
                       />
+                      <label className="text-xs text-gray-600">Original unit cost
+                        <input type="number" min={0} step="any" value={line.avgCost}
+                          className="w-full border-b py-1 text-right" onChange={e =>
+                            handleManualItemChange(line.key, "avgCost", e.target.value)} />
+                      </label>
                     </td>
                     <td className="px-3 py-2">
                       <input
@@ -790,7 +789,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                       ₹ {rowTotals.taxableValue.toFixed(2)}
                     </td>
                     <td className="px-3 py-2 text-right text-gray-600">
-                      ₹ {rowTotals.sgst.toFixed(2)}
+                      ₹ {(rowTotals.igst || rowTotals.sgst).toFixed(2)}
                     </td>
                     <td className="px-3 py-2 text-right text-gray-600">
                       ₹ {rowTotals.cgst.toFixed(2)}
@@ -823,8 +822,8 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                     <span>₹ {manualTotals.netAmount.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-gray-600">
-                    <span>Total SGST</span>
-                    <span>₹ {manualTotals.totalSGST.toFixed(2)}</span>
+                    <span>Total {manualTotals.totalIGST ? "IGST" : "SGST"}</span>
+                    <span>₹ {(manualTotals.totalIGST || manualTotals.totalSGST).toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-gray-600">
                     <span>Total CGST</span>
@@ -832,7 +831,7 @@ export default function SalesReturnForm({ onPendingChange }: SalesReturnFormProp
                   </div>
                   <div className={invoiceSummaryGrandTotalClass}>
                     <span>Grand Total</span>
-                    <span>₹ {manualTotals.grandTotal.toFixed(2)}</span>
+                    <span>₹ {Math.round(manualTotals.grandTotal).toFixed(2)}</span>
                   </div>
                 </div>
               </div>

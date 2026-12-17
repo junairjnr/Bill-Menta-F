@@ -31,6 +31,7 @@ const COLS = [
   "Taxable Value",
   "SGST",
   "CGST",
+  "IGST",
   "Total",
   "Status",
 ].map((l, i) => ({
@@ -112,6 +113,7 @@ export default function SalesReturnReportPage() {
               { label: "Taxable Value", value: fmtMoney(data.summary.totalNetAmount) },
               { label: "SGST", value: fmtMoney(data.summary.totalSGST) },
               { label: "CGST", value: fmtMoney(data.summary.totalCGST) },
+              { label: "IGST", value: fmtMoney(data.summary.totalIGST ?? 0) },
               { label: "Total Value", value: fmtMoney(data.summary.grandTotal), highlight: true },
             ]
           : undefined
@@ -230,6 +232,7 @@ export default function SalesReturnReportPage() {
               <td className="px-4 py-3 text-right">{fmtMoney(row.netAmount)}</td>
               <td className="px-4 py-3 text-right text-gray-600">{fmtMoney(row.totalSGST)}</td>
               <td className="px-4 py-3 text-right text-gray-600">{fmtMoney(row.totalCGST)}</td>
+              <td className="px-4 py-3 text-right text-gray-600">{fmtMoney(row.totalIGST ?? 0)}</td>
               <td className="px-4 py-3 text-right font-semibold">{fmtMoney(row.grandTotal)}</td>
               <td className="px-4 py-3">
                 <StatusBadge status={row.status} />

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { salesReturnService } from "@/app/services/salesInvoiceServices/salesReturn.service";
 import { CreateSalesReturnPayload } from "@/app/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,7 +42,7 @@ export const useCreateSalesReturn = () => {
       qc.invalidateQueries({ queryKey: ["stock-ledger"] });
       toast.success("Sales return created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create sales return"
       );

@@ -36,6 +36,7 @@ const COLS = [
   "Taxable Value",
   "SGST",
   "CGST",
+  "IGST",
   "Total",
 ].map((l, i) => ({
   label: l,
@@ -111,6 +112,7 @@ export default function SalesHistoryPage() {
               { label: "Total Taxable", value: fmtMoney(summary.totalTaxable) },
               { label: "SGST", value: fmtMoney(summary.totalSGST ?? 0) },
               { label: "CGST", value: fmtMoney(summary.totalCGST ?? 0) },
+              { label: "IGST", value: fmtMoney(summary.totalIGST ?? 0) },
               { label: "Total Discount", value: fmtMoney(summary.totalDiscount) },
               {
                 label: "Total Value",
@@ -247,6 +249,9 @@ export default function SalesHistoryPage() {
               </td>
               <td className="px-4 py-3 text-right text-gray-600">
                 {fmtMoney(row.cgst)}
+              </td>
+              <td className="px-4 py-3 text-right text-gray-600">
+                {fmtMoney(row.igst ?? 0)}
               </td>
               <td className="px-4 py-3 text-right font-semibold">
                 {fmtMoney(row.total)}

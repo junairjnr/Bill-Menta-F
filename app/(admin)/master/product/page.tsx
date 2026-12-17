@@ -138,7 +138,7 @@ const ProductPage = () => {
 
             <tbody>
               {items.length > 0 ? (
-                items.map((item: any, index: number) => (
+                items.map((item, index: number) => (
                   <tr
                     key={item._id}
                     onClick={() => router.push(`/master/product/${item._id}`)}

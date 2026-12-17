@@ -13,7 +13,7 @@ import {
   FilterSelect, FilterInput,
 } from "@/app/utilsComponents/report-ui";
 
-const COLS = ["#", "Invoice No", "Date", "Vendor", "Warehouse", "Taxable Value", "SGST", "CGST", "Total", "Status"].map((l, i) => ({
+const COLS = ["#", "Invoice No", "Date", "Vendor", "Warehouse", "Taxable Value", "SGST", "CGST", "IGST", "Total", "Status"].map((l, i) => ({
   label: l, align: i >= 5 && i <= 8 ? "right" as const : "left" as const,
 }));
 
@@ -79,6 +79,7 @@ export default function PurchaseReportPage() {
         { label: "Taxable Value", value: fmtMoney(data.summary.totalNetAmount) },
         { label: "SGST", value: fmtMoney(data.summary.totalSGST) },
         { label: "CGST", value: fmtMoney(data.summary.totalCGST) },
+        { label: "IGST", value: fmtMoney(data.summary.totalIGST ?? 0) },
         { label: "Tax", value: fmtMoney(data.summary.totalTax) },
         { label: "Total Value", value: fmtMoney(data.summary.grandTotal), highlight: true },
       ] : undefined}
@@ -145,6 +146,7 @@ export default function PurchaseReportPage() {
               <td className="px-4 py-3 text-right">{fmtMoney(inv.netAmount)}</td>
               <td className="px-4 py-3 text-right text-gray-600">{fmtMoney(inv.totalSGST)}</td>
               <td className="px-4 py-3 text-right text-gray-600">{fmtMoney(inv.totalCGST)}</td>
+              <td className="px-4 py-3 text-right text-gray-600">{fmtMoney(inv.totalIGST ?? 0)}</td>
               <td className="px-4 py-3 text-right font-semibold">{fmtMoney(inv.grandTotal)}</td>
               <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
             </tr>

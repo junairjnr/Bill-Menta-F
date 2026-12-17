@@ -429,7 +429,7 @@ function sidebarIconWrap(
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ path: string; name: string | null } | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const { canView, isSuperAdmin, permissions } = usePermissions();
 
@@ -476,26 +476,17 @@ export default function Sidebar() {
     element.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
   };
 
-  // Auto-open the menu group that contains the current route
-  useEffect(() => {
-    for (const section of filteredSections) {
-      for (const item of section.items) {
-        if (item.subMenu && isSubMenuActive(item.subMenu)) {
-          setOpenMenu(item.name);
-          requestAnimationFrame(() => {
-            const activeEl = navRef.current?.querySelector('[data-sidebar-active="true"]');
-            if (activeEl instanceof HTMLElement) {
-              scrollMenuItemIntoView(activeEl);
-            }
-          });
-          return;
-        }
-      }
-    }
-  }, [pathname, permissions, isSuperAdmin]);
+  const activeMenu = filteredSections.flatMap(section => section.items)
+    .find(item => item.subMenu && isSubMenuActive(item.subMenu))?.name;
+  const openMenu = selection?.path === pathname ? selection.name : activeMenu;
 
-  const toggleMenu = (menuName: string) => {
-    setOpenMenu((prev) => (prev === menuName ? null : menuName));
+  useEffect(() => {
+    const activeEl = navRef.current?.querySelector('[data-sidebar-active="true"]');
+    if (activeEl instanceof HTMLElement) scrollMenuItemIntoView(activeEl);
+  }, [pathname, activeMenu]);
+
+  const toggleMenu = (name: string) => {
+    setSelection({ path: pathname, name: openMenu === name ? null : name });
   };
 
   return (

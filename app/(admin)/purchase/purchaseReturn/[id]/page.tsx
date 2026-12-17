@@ -137,7 +137,7 @@ export default function PurchaseReturnViewPage() {
                   <th className="px-4 py-3 text-right font-medium">Qty</th>
                   <th className="px-4 py-3 text-right font-medium">Taxable</th>
                   <th className="px-4 py-3 text-right font-medium">Tax%</th>
-                  <th className="px-4 py-3 text-right font-medium">SGST</th>
+                  <th className="px-4 py-3 text-right font-medium">{ret.totalIGST ? "IGST" : "SGST"}</th>
                   <th className="px-4 py-3 text-right font-medium">CGST</th>
                   <th className="px-4 py-3 text-right font-medium">Total</th>
                 </tr>
@@ -157,7 +157,7 @@ export default function PurchaseReturnViewPage() {
                     <td className="px-4 py-3 text-right">{item.qty}</td>
                     <td className="px-4 py-3 text-right">₹{item.taxableValue.toFixed(2)}</td>
                     <td className="px-4 py-3 text-right text-gray-500">{item.taxPercent}%</td>
-                    <td className="px-4 py-3 text-right">₹{item.sgst.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right">₹{(item.igst || item.sgst).toFixed(2)}</td>
                     <td className="px-4 py-3 text-right">₹{item.cgst.toFixed(2)}</td>
                     <td className="px-4 py-3 text-right font-semibold">₹{item.total.toFixed(2)}</td>
                   </tr>
@@ -174,8 +174,8 @@ export default function PurchaseReturnViewPage() {
                 <span className="font-medium">₹ {ret.netAmount.toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-b py-1.5 text-gray-600">
-                <span>Total SGST</span>
-                <span>₹ {ret.totalSGST.toFixed(2)}</span>
+                <span>Total {ret.totalIGST ? "IGST" : "SGST"}</span>
+                <span>₹ {(ret.totalIGST || ret.totalSGST).toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-b py-1.5 text-gray-600">
                 <span>Total CGST</span>

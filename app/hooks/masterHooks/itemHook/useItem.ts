@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { KEYS } from "@/app/queryKeys/keys";
 import { itemService } from "@/app/services/masterServices/item/item.service";
 import { CreateItemPayload, QueryParams } from "@/app/types";
@@ -26,7 +27,7 @@ export const useCreateItem = () => {
       qc.invalidateQueries({ queryKey: ["items"] });
       toast.success("Item Created Successfully..!");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create item"
       );
@@ -48,7 +49,7 @@ export const useUpdateItem = () => {
       qc.invalidateQueries({ queryKey: ["items"] });
       toast.success("Item Updated Successfully..!");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to update item"
       );
@@ -64,7 +65,7 @@ export const useDeleteItem = () => {
       qc.invalidateQueries({ queryKey: ["items"] });
       toast.success("Item Deleted Successfully..!");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to delete item"
       );

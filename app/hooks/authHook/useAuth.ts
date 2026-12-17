@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 // import { useMutation } from "@tanstack/react-query";
 // import { useRouter } from "next/navigation";
 // import { authService } from "../../services/auth/auth.service";
@@ -67,8 +68,8 @@ export const useLogin = () => {
 
     onError: (error: unknown) => {
       const message =
-        (error as any)?.response?.data?.message ||
-        (error as any)?.message ||
+        (error as ApiFailure)?.response?.data?.message ||
+        (error as ApiFailure)?.message ||
         "Login failed";
 
       console.error(message);
@@ -90,8 +91,8 @@ export const useRegister = () => {
 
     onError: (error: unknown) => {
       const message =
-        (error as any)?.response?.data?.message ||
-        (error as any)?.message ||
+        (error as ApiFailure)?.response?.data?.message ||
+        (error as ApiFailure)?.message ||
         "Registration failed";
 
       console.error(message);

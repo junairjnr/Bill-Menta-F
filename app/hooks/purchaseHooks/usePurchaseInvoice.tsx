@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { purchaseService } from "@/app/services/purchaseServices/purchaseInvoice.service";
 import { CreatePurchasePayload } from "@/app/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ export const useCreatePurchaseInvoice = () => {
       qc.invalidateQueries({ queryKey: ["stock-ledger"] });
       toast.success("Purchase invoice created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create purchase invoice"
       );

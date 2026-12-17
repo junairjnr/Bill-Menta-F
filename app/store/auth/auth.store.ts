@@ -31,6 +31,9 @@
 import { create } from "zustand";
 import { AuthUser } from "../../types";
 import { tokenUtils } from "../../utilsComponents/token";
+import { queryClient } from "../../api/queryClient";
+import { clearPostingKeys } from "../../api/postingKeys";
+import { FY_STORAGE_KEY, useFYStore } from "../financialYear/financialYear.store";
 import { UserPermissions } from "../../config/permissions";
 
 interface AuthStore {
@@ -44,6 +47,13 @@ interface AuthStore {
   loadAuth: () => void;
 }
 
+function clearSessionData() {
+  queryClient.clear();
+  clearPostingKeys();
+  useFYStore.setState({ activeFY: null });
+  localStorage.removeItem(FY_STORAGE_KEY);
+}
+
 export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   token: null,
@@ -51,6 +61,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   isAuthenticated: false,
 
   setAuth: (token, user) => {
+    clearSessionData();
     tokenUtils.setToken(token);
     tokenUtils.setUser(user);
     set({
@@ -66,6 +77,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   clearAuth: () => {
+    clearSessionData();
     tokenUtils.removeToken();
     set({
       token: null,

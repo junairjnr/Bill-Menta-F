@@ -33,6 +33,7 @@ const COLS = [
   "Taxable Value",
   "SGST",
   "CGST",
+  "IGST",
   "Total",
 ].map((l, i) => ({
   label: l,
@@ -90,6 +91,7 @@ export default function PurchaseReturnHistoryPage() {
               { label: "Total Taxable", value: fmtMoney(summary.totalTaxable) },
               { label: "SGST", value: fmtMoney(summary.totalSGST ?? 0) },
               { label: "CGST", value: fmtMoney(summary.totalCGST ?? 0) },
+              { label: "IGST", value: fmtMoney(summary.totalIGST ?? 0) },
               { label: "Total Value", value: fmtMoney(summary.totalValue), highlight: true },
             ]
           : undefined
@@ -171,6 +173,7 @@ export default function PurchaseReturnHistoryPage() {
               <td className="px-4 py-3 text-right">{fmtMoney(row.taxableValue)}</td>
               <td className="px-4 py-3 text-right">{fmtMoney(row.sgst)}</td>
               <td className="px-4 py-3 text-right">{fmtMoney(row.cgst)}</td>
+              <td className="px-4 py-3 text-right">{fmtMoney(row.igst ?? 0)}</td>
               <td className="px-4 py-3 text-right font-semibold">{fmtMoney(row.total)}</td>
             </tr>
           ))

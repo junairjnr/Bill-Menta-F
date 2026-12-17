@@ -315,7 +315,7 @@ export default function QuotationViewPage() {
               </tr>
             </thead>
             <tbody>
-              {quotation.items.map((item: any, i: number) => (
+              {quotation.items.map((item, i: number) => (
                 <tr key={i} className="border-t hover:bg-gray-50">
                   <td className="px-6 py-3 text-gray-400">{item.slNo}</td>
                   <td className="px-4 py-3 font-medium text-gray-800">

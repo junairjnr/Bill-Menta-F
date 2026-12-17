@@ -67,7 +67,7 @@ export function buildSalesInvoicePrintData(
     customerGstin: orDash(snap.gstin),
     customerState: orDash(snap.state),
     customerStateCode: snap.stateCode ? String(snap.stateCode) : "—",
-    items: invoice.items.map((item: any) => ({
+    items: invoice.items.map((item) => ({
       slNo: item.slNo,
       description:
         typeof item.itemId === "object" ? item.itemId.name : item.description ?? "—",

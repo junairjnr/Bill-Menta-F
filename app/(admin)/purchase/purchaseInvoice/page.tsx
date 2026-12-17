@@ -105,6 +105,7 @@ const PurchaseInvoice = () => {
                     </td>
                     <td className="px-5 py-4 font-medium text-gray-800">
                       {invoice.invoiceNo}
+                      {invoice.cancellation?.status === "pending" && <span className="block text-xs text-amber-700">Cancellation pending</span>}
                     </td>
                     <td className="px-5 py-4 font-medium text-gray-800">{invoice?.vendorId?.name}</td>
                     <td className="px-5 py-4 font-medium text-gray-800">{invoice?.warehouseId?.name}</td>

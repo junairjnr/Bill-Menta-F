@@ -27,7 +27,13 @@ type Props = {
   variant?: "card" | "inline";
 };
 
+import { usePathname } from "next/navigation";
+import { getPermissionForPath } from "@/app/config/permissions";
+import { usePermissions } from "@/app/hooks/usePermissions";
+
 export default function ReportExport({ reportType, title, params, variant = "card" }: Props) {
+  const resource = getPermissionForPath(usePathname());
+  const { canAction } = usePermissions();
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<ExportFormat>("excel");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -107,7 +113,7 @@ export default function ReportExport({ reportType, title, params, variant = "car
     }
   };
 
-  if (columns.length === 0) return null;
+  if (!resource || !canAction(resource, "export") || columns.length === 0) return null;
 
   const exportButtons = (
     <div className="flex flex-wrap items-center gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import BackPanel from "@/app/utilsComponents/BackPanel";
@@ -19,18 +19,11 @@ const WarehousePage = () => {
   const [page, setPage] = useState(1);
 
   const user = useAuthStore((s) => s.user);
-  const [loginData, setLoginData] = useState<AuthUser>();
-
-  useEffect(() => {
-    const data = localStorage.getItem("USER");
-    setLoginData(data ? JSON.parse(data) : null);
-  }, []);
-
   const { data, isLoading, isError } = useWarehouses({
     page,
     search,
     limit: PAGE_SIZE,
-    branchId: loginData?.branchId || user?.branchId || "",
+    branchId: typeof user?.branchId === "object" ? user.branchId._id : user?.branchId,
   });
 
   const handleCreate = () => router.push("/master/warehouse/add");

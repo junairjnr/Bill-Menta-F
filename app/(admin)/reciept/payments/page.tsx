@@ -51,7 +51,7 @@ export default function PaymentsListPage() {
 
   const { data: customerData } = useCustomers({ limit: DROPDOWN_LIMIT });
   const customers = Array.isArray(customerData?.data)
-    ? customerData.data.filter((c: any) => c.type === "sales")
+    ? customerData.data.filter((c) => c.type === "sales")
     : [];
 
   const { data, isLoading, isError } = usePayments({
@@ -145,7 +145,7 @@ export default function PaymentsListPage() {
               className={inputClass + " min-w-[160px]"}
             >
               <option value="">All Customers</option>
-              {customers.map((c: any) => (
+              {customers.map((c) => (
                 <option key={c._id} value={c._id}>
                   {c.name}
                 </option>

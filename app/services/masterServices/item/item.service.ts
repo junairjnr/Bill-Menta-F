@@ -25,6 +25,11 @@ export const itemService = {
     return res.data.data;
   },
 
+  scan: async (code: string): Promise<Item> => {
+    const res = await axiosInstance.get<ApiResponse<Item>>("/masters/items/scan", { params: { code } });
+    return res.data.data;
+  },
+
   getOne: async (id: string): Promise<Item> => {
     const res = await axiosInstance.get<ApiResponse<Item>>(
       `/masters/items/${id}`

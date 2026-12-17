@@ -23,6 +23,7 @@ import {
   PieChart,
   UserCog,
 } from "lucide-react";
+import { registers } from "../config/registers";
 import { ViewPermissionKey } from "../config/permissions";
 
 interface MenuItem {
@@ -106,6 +107,12 @@ export const sections: Section[] = [
             path: "/master/financialYear",
             icon: <Calendar size={16} />,
             permissionKey: "master.financialYear",
+          },
+          {
+            name: "Stock Transfers",
+            path: "/master/transfers",
+            icon: <Boxes size={16} />,
+            permissionKey: "stock.transfer",
           },
           {
             name: "Warehouse",
@@ -228,6 +235,12 @@ export const sections: Section[] = [
         name: "Reports",
         icon: <BarChart3 size={18} />,
         subMenu: [
+          ...registers.map(report => ({
+            name: report.title,
+            path: "/reports/register/" + report.key,
+            icon: <FileText size={16} />,
+            permissionKey: report.permissionKey,
+          })),
           {
             name: "Stock Report",
             path: "/reports/stockReport",

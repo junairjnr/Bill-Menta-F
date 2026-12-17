@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { CreditCard, Printer, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import InvoiceCancellation from "@/app/utilsComponents/InvoiceCancellation";
 import BackPanel from "@/app/utilsComponents/BackPanel";
 import ViewPageHeader from "@/app/utilsComponents/ViewPageHeader";
 import ViewSection from "@/app/utilsComponents/ViewSection";
@@ -13,6 +14,7 @@ import { useSalesInvoice } from "@/app/hooks/salesHooks/useSalesInvoice";
 import { useInvoicePayments } from "@/app/hooks/masterHooks/paymentHook/usePayment";
 import { useCompanySettings } from "@/app/hooks/settingsHook/useSettings";
 import { useBankAccounts } from "@/app/hooks/masterHooks/bankHook/useBank";
+import { usePermissions } from "@/app/hooks/usePermissions";
 import { printSalesInvoicePdf } from "@/app/pdf/salesInvoice/printSalesInvoice";
 import toast from "react-hot-toast";
 import { amountInWords } from "@/app/utilsComponents/AmountInWords";
@@ -43,6 +45,7 @@ const TABS = [
 export default function SalesInvoiceViewPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { canAction } = usePermissions();
   const { data: invoice, isLoading, isError } = useSalesInvoice(id);
   const { data: company } = useCompanySettings();
   const { data: bankData } = useBankAccounts();
@@ -131,7 +134,7 @@ export default function SalesInvoiceViewPage() {
     <BackPanel
       tabs={TABS}
       buttons={[
-        ...(invoice.status === "confirmed"
+        ...(canAction("sales.return", "add") && invoice.status === "confirmed"
           ? [
               {
                 label: "Create Return",
@@ -142,7 +145,7 @@ export default function SalesInvoiceViewPage() {
               },
             ]
           : []),
-        ...(balanceAmount > 0 && invoice.status === "confirmed"
+        ...(canAction("receipt.voucher", "add") && balanceAmount > 0 && invoice.status === "confirmed"
           ? [
               {
                 label: "Receive Payment",
@@ -152,7 +155,7 @@ export default function SalesInvoiceViewPage() {
               },
             ]
           : []),
-        {
+        ...(canAction("sales.invoice", "print") ? [{
           ...printFooterButton(async () => {
             try {
               await printSalesInvoicePdf(invoice, company ?? null, bankAccounts);
@@ -163,7 +166,7 @@ export default function SalesInvoiceViewPage() {
             }
           }),
           icon: <Printer size={14} />,
-        },
+        }] : []),
       ]}
     >
       <div className="space-y-6">
@@ -212,6 +215,7 @@ export default function SalesInvoiceViewPage() {
           </span>
         </div>
 
+        <InvoiceCancellation kind="sales" invoice={invoice} />
         <ViewSection id="invoice" title="Invoice Details">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             <ViewField label="Invoice No" value={invoice.invoiceNo} />
@@ -323,7 +327,7 @@ export default function SalesInvoiceViewPage() {
                 </tr>
               </thead>
               <tbody>
-                {invoice.items.map((item: any, i: number) => (
+                {invoice.items.map((item, i: number) => (
                   <tr key={i} className="border-t hover:bg-gray-50">
                     <td className="px-6 py-3 text-gray-400">{item.slNo}</td>
                     <td className="px-4 py-3 font-medium text-gray-800">

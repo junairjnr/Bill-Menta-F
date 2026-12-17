@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { salesService } from "@/app/services/salesInvoiceServices/salesInvoice.service";
 import { CreateSalesPayload } from "@/app/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ export const useCreateSalesInvoice = () => {
       qc.invalidateQueries({ queryKey: ["stock-ledger"] });
       toast.success("Sales invoice created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create sales invoice"
       );

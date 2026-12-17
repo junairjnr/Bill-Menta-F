@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { KEYS } from "@/app/queryKeys/keys";
 import { itemCategoryService } from "@/app/services/masterServices/itemCategory/itemCategory.service";
 import { uomService } from "@/app/services/masterServices/uom/uom.service";
@@ -67,7 +68,7 @@ export const useCreateUom = () => {
       qc.invalidateQueries({ queryKey: ["uoms"] });
       toast.success("UOM created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to create UOM");
     },
   });
@@ -87,7 +88,7 @@ export const useUpdateUom = () => {
       qc.invalidateQueries({ queryKey: ["uoms"] });
       toast.success("UOM updated successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to update UOM");
     },
   });
@@ -101,7 +102,7 @@ export const useDeleteUom = () => {
       qc.invalidateQueries({ queryKey: ["uoms"] });
       toast.success("UOM deleted successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to delete UOM");
     },
   });

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { quotationService } from "@/app/services/salesInvoiceServices/quotation.service";
 import { CreateQuotationPayload } from "@/app/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -30,7 +31,7 @@ export const useCreateQuotation = () => {
       qc.invalidateQueries({ queryKey: ["quotations"] });
       toast.success("Quotation created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create quotation"
       );

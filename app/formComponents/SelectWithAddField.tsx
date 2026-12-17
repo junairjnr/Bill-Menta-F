@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useSyncExternalStore, useMemo, useRef } from "react";
 import Select, { components } from "react-select";
 import type { IndicatorsContainerProps } from "react-select";
 import AsyncSelect from "react-select/async";
@@ -31,6 +31,8 @@ interface SelectWithAddFieldProps {
   onAddClick?: () => void;
 }
 
+const subscribe = () => () => {};
+
 const SelectWithAddField = ({
   instanceId,
   value,
@@ -46,11 +48,7 @@ const SelectWithAddField = ({
   onBlur,
   onAddClick,
 }: SelectWithAddFieldProps) => {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   const styles = useMemo(() => getSelectStyles(hasError), [hasError]);
 

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 // hooks/useBranch.ts
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -34,7 +35,7 @@ export const useCreateBranch = () => {
       toast.success("Branch created successfully");
     },
 
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message ||
           "Failed to create branch"
@@ -60,7 +61,7 @@ export const useUpdateBranch = () => {
       toast.success("Branch updated successfully");
     },
 
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message ||
           "Failed to update branch"
@@ -80,7 +81,7 @@ export const useDeleteBranch = () => {
       toast.success("Branch deleted successfully");
     },
 
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message ||
           "Failed to delete branch"

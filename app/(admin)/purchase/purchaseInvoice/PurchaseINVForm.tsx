@@ -1,5 +1,7 @@
 "use client";
 
+import type { SelectedProduct, Customer } from "@/app/types";
+
 import { useFormik, FieldArray, FormikProvider, getIn } from "formik";
 import * as Yup from "yup";
 import { useRouter } from "next/navigation";
@@ -47,6 +49,8 @@ import DocumentAttachmentsField from "@/app/utilsComponents/DocumentAttachments"
 import type { DocumentAttachment } from "@/app/types";
 import { itemPurchaseRate } from "@/app/utils/itemRates";
 import { itemService } from "@/app/services/masterServices/item/item.service";
+import { useCurrentBranch } from "@/app/hooks/branchHook/useCurrentBranch";
+import { calculateLineGst, stateCodeFromGstin } from "@/app/utils/gstTax";
 import toast from "react-hot-toast";
 
 // ── Empty item row ────────────────────────────────────────────
@@ -67,13 +71,14 @@ const emptyRow = () => ({
   taxableValue: 0,
   taxPercent: 0,
   taxMasterId: "",
+  igst: 0,
   sgst: 0,
   cgst: 0,
   total: 0,
 });
 
 // ── Recalculate one row ───────────────────────────────────────
-const calcRow = (row: any) => {
+const calculatePurchaseRow = (row: ReturnType<typeof emptyRow>, supplierStateCode: string, placeOfSupplyStateCode: string) => {
   const qty = Number(row.qty) || 0;
   const rate = Number(row.rate) || 0;
   const discount = Number(row.discount) || 0;
@@ -81,22 +86,15 @@ const calcRow = (row: any) => {
   const discountAmt = Number(((grossAmt * discount) / 100).toFixed(2));
   const taxableValue = Number((grossAmt - discountAmt).toFixed(2));
   const taxPercent = Number(row.taxPercent) || 0;
-  const sgst =
-    taxPercent > 0
-      ? Number(((taxableValue * taxPercent) / 200).toFixed(2))
-      : 0;
-  const cgst =
-    taxPercent > 0
-      ? Number(((taxableValue * taxPercent) / 200).toFixed(2))
-      : 0;
-  const total = Number((taxableValue + sgst + cgst).toFixed(2));
+  const { sgst, cgst, igst } = calculateLineGst({ taxableValue, taxPercent, supplierStateCode, placeOfSupplyStateCode });
+  const total = Number((taxableValue + sgst + cgst + igst).toFixed(2));
   return {
     ...row,
     discount: row.discount ?? "0",
     discountAmt,
     taxPercent,
     taxableValue,
-    sgst,
+    sgst, igst,
     cgst,
     total,
   };
@@ -129,6 +127,10 @@ export default function PurchaseInvoiceForm({
     stateCode: "",
     address: "",
   });
+  const { data: branch } = useCurrentBranch();
+  const calcRow = (row: ReturnType<typeof emptyRow>) => calculatePurchaseRow(row,
+    vendorDetails.stateCode || stateCodeFromGstin(vendorDetails.gstin),
+    branch?.address?.stateCode || stateCodeFromGstin(branch?.gstin));
   const [quickAdd, setQuickAdd] = useState<QuickAddModal>(null);
   const [productRowIndex, setProductRowIndex] = useState<number | null>(null);
   const [vendorOption, setVendorOption] = useState<SelectOption | null>(null);
@@ -152,6 +154,7 @@ export default function PurchaseInvoiceForm({
   const validationSchema = useMemo(
     () =>
       Yup.object({
+        vendorInvoiceNo: Yup.string().trim().required("Vendor invoice number is required"),
         vendorId: Yup.string().required("Vendor is required"),
         purchaseDate: Yup.string()
           .required("Date is required")
@@ -192,6 +195,7 @@ export default function PurchaseInvoiceForm({
       vendorId: "",
       vendorInvoiceNo: "",
       purchaseDate: today,
+      dueDate: "",
       warehouseId: "",
       notes: "",
       cashDiscountAmt: "0",
@@ -205,12 +209,13 @@ export default function PurchaseInvoiceForm({
         vendorId: values.vendorId,
         vendorInvoiceNo: values.vendorInvoiceNo,
         purchaseDate: values.purchaseDate,
+        dueDate: values.dueDate || undefined,
         warehouseId: values.warehouseId,
         notes: values.notes,
         cashDiscountPercent: 0,
         cashDiscountAmt: Number(values.cashDiscountAmt) || 0,
         attachments,
-        items: values.items.map((r, i) => ({
+        items: values.items.map(calcRow).map((r, i) => ({
           slNo: i + 1,
           itemId: r.itemId,
           hsn: r.hsn,
@@ -221,7 +226,7 @@ export default function PurchaseInvoiceForm({
           discountAmt: r.discountAmt,
           taxableValue: r.taxableValue,
           taxPercent: r.taxPercent,
-          sgst: r.sgst,
+          sgst: r.sgst, igst: r.igst,
           cgst: r.cgst,
           total: r.total,
         })),
@@ -249,8 +254,8 @@ export default function PurchaseInvoiceForm({
     }
   }, [allowPastDates, today, values.purchaseDate, setFieldValue]);
 
-  const fillVendorDetails = (vendorId: string, vendorData?: any) => {
-    const vendor = vendorData;
+  const fillVendorDetails = (vendorId: string, vendorData?: unknown) => {
+    const vendor = vendorData as Customer | undefined;
     if (vendor) {
       setVendorDetails({
         gstin: vendor.gstin || "",
@@ -285,14 +290,14 @@ export default function PurchaseInvoiceForm({
   const handleItemSelect = async (
     index: number,
     itemId: string,
-    itemData?: any
+    itemData?: unknown
   ) => {
     if (!itemId) {
       setFieldValue(`items[${index}]`, emptyRow());
       return;
     }
 
-    let item = itemData;
+    let item = itemData as SelectedProduct | undefined;
     if (!item) {
       try {
         item = await itemService.getOne(itemId);
@@ -338,7 +343,7 @@ export default function PurchaseInvoiceForm({
   // ── Totals ────────────────────────────────────────────────
   const {
     netAmount,
-    totalSGST,
+    totalSGST, totalIGST,
     totalCGST,
     totalTax,
     total,
@@ -347,7 +352,7 @@ export default function PurchaseInvoiceForm({
     cashDiscountAmt,
     grandTotal,
     hasTax,
-  } = computeInvoiceTotalsFromItems(values.items, values.cashDiscountAmt);
+  } = computeInvoiceTotalsFromItems(values.items.map(calcRow), values.cashDiscountAmt);
 
   return (
     <FormikProvider value={formik}>
@@ -391,6 +396,10 @@ export default function PurchaseInvoiceForm({
                 onChange={handleChange}
                 onBlur={handleBlur}
               />
+
+              <FormDateInput label="Due date" name="dueDate" enterNav
+                value={values.dueDate} min={values.purchaseDate}
+                onChange={handleChange} onBlur={handleBlur} />
 
               <FormInput
                 label="Vendor Inv No"
@@ -548,7 +557,7 @@ export default function PurchaseInvoiceForm({
                                 GST %
                               </th>
                               <th className="px-3 py-3 text-right w-24">
-                                SGST
+                                {totalIGST ? "IGST" : "SGST"}
                               </th>
                               <th className="px-3 py-3 text-right w-24">
                                 CGST
@@ -561,7 +570,7 @@ export default function PurchaseInvoiceForm({
                       </thead>
 
                       <tbody>
-                        {values.items.map((row, index) => {
+                        {values.items.map(calcRow).map((row, index) => {
                           const rowTouched = getIn(touched, `items[${index}]`);
                           const rowErrors = getIn(errors, `items[${index}]`);
 
@@ -722,8 +731,8 @@ export default function PurchaseInvoiceForm({
                                   </td>
                                   <td className="px-3 py-2 text-right text-gray-700">
                                     {invoiceLineHasProductTax(row) &&
-                                    row.sgst > 0
-                                      ? row.sgst.toFixed(2)
+                                    (row.igst || row.sgst) > 0
+                                      ? (row.igst || row.sgst).toFixed(2)
                                       : "—"}
                                   </td>
                                   <td className="px-3 py-2 text-right text-gray-700">
@@ -784,8 +793,8 @@ export default function PurchaseInvoiceForm({
                 {hasTax && (
                   <>
                     <div className="flex justify-between text-gray-600">
-                      <span>Total SGST</span>
-                      <span>₹ {totalSGST.toFixed(2)}</span>
+                      <span>Total {totalIGST ? "IGST" : "SGST"}</span>
+                      <span>₹ {(totalIGST || totalSGST).toFixed(2)}</span>
                     </div>
 
                     <div className="flex justify-between text-gray-600">

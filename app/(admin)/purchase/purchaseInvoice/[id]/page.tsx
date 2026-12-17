@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
+import InvoiceCancellation from "@/app/utilsComponents/InvoiceCancellation";
 import BackPanel from "@/app/utilsComponents/BackPanel";
 import ViewSection from "@/app/utilsComponents/ViewSection";
 import ViewField from "@/app/utilsComponents/ViewField";
@@ -86,6 +87,7 @@ export default function PurchaseViewPage() {
           </span>
         </div>
 
+        <InvoiceCancellation kind="purchase" invoice={invoice} />
         <ViewSection id="invoice" title="Invoice Details">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <ViewField
@@ -152,7 +154,7 @@ export default function PurchaseViewPage() {
                   {hasTax && (
                     <>
                       <th className="px-4 py-3 text-right font-medium">Tax%</th>
-                      <th className="px-4 py-3 text-right font-medium">SGST</th>
+                      <th className="px-4 py-3 text-right font-medium">{invoice.totalIGST ? "IGST" : "SGST"}</th>
                       <th className="px-4 py-3 text-right font-medium">CGST</th>
                     </>
                   )}
@@ -160,7 +162,7 @@ export default function PurchaseViewPage() {
                 </tr>
               </thead>
               <tbody>
-                {invoice.items.map((item: any, i: number) => (
+                {invoice.items.map((item, i: number) => (
                   <tr key={i} className="border-t hover:bg-gray-50">
                     <td className="px-6 py-3 text-gray-400">{item.slNo}</td>
                     <td className="px-4 py-3 font-medium text-gray-800">
@@ -182,7 +184,7 @@ export default function PurchaseViewPage() {
                           {item.taxPercent > 0 ? `${item.taxPercent}%` : "—"}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {item.sgst > 0 ? `₹${item.sgst.toFixed(2)}` : "—"}
+                          {(item.igst || item.sgst) > 0 ? `₹${(item.igst || item.sgst).toFixed(2)}` : "—"}
                         </td>
                         <td className="px-4 py-3 text-right">
                           {item.cgst > 0 ? `₹${item.cgst.toFixed(2)}` : "—"}
@@ -206,8 +208,8 @@ export default function PurchaseViewPage() {
               {hasTax && (
                 <>
                   <div className="flex justify-between border-b py-1.5 text-gray-600">
-                    <span>Total SGST</span>
-                    <span>₹ {invoice.totalSGST.toFixed(2)}</span>
+                    <span>Total {invoice.totalIGST ? "IGST" : "SGST"}</span>
+                    <span>₹ {(invoice.totalIGST || invoice.totalSGST).toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between border-b py-1.5 text-gray-600">
                     <span>Total CGST</span>

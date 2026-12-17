@@ -13,7 +13,7 @@ export interface PermissionSection {
   resources: { key: string; label: string }[];
 }
 
-export type PermissionAction = "view" | "add" | "edit" | "delete";
+export type PermissionAction = "view" | "add" | "edit" | "delete" | "export" | "print" | "approve";
 
 export interface RolePermissionsResponse {
   roles: string[];

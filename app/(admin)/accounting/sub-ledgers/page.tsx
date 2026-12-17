@@ -35,13 +35,6 @@ function SubLedgersContent() {
   const [partyType, setPartyType] = useState<"customer" | "vendor">(initialType);
   const [partyId, setPartyId] = useState(initialId);
 
-  useEffect(() => {
-    const nextType = searchParams.get("partyType") === "vendor" ? "vendor" : "customer";
-    const nextId = searchParams.get("partyId") || "";
-    setPartyType(nextType);
-    setPartyId(nextId);
-  }, [searchParams]);
-
   const { data: customerData } = useCustomers({ limit: DROPDOWN_LIMIT });
   const parties = useMemo(() => {
     const list = customerData?.data ?? [];
@@ -142,10 +135,15 @@ function SubLedgersContent() {
   );
 }
 
+function ScopedLedger() {
+  const params = useSearchParams();
+  return <SubLedgersContent key={params.toString()} />;
+}
+
 export default function SubLedgersPage() {
   return (
     <Suspense fallback={<div className="p-6 text-sm text-gray-500">Loading sub-ledger...</div>}>
-      <SubLedgersContent />
+      <ScopedLedger />
     </Suspense>
   );
 }

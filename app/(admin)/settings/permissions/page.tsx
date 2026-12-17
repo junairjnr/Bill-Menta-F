@@ -15,9 +15,9 @@ import {
 import { getRoleLabel } from "@/app/config/roles";
 import type { PermissionSection } from "@/app/services/settings/settings.service";
 
-const MATRIX_ACTIONS: PermissionAction[] = ["add", "edit", "view", "delete"];
+const MATRIX_ACTIONS: PermissionAction[] = ["add", "edit", "view", "delete", "export", "print", "approve"];
 
-const MATRIX_HEADERS = ["All", "Add", "Edit", "View", "Delete"] as const;
+const MATRIX_HEADERS = ["All", "Add", "Edit", "View", "Delete", "Export", "Print", "Approve"] as const;
 
 export default function RolePermissionsPage() {
   const { isSuperAdmin } = usePermissions();
@@ -77,6 +77,7 @@ export default function RolePermissionsPage() {
       edit: next,
       view: next,
       delete: next,
+      approve: next, export: next, print: next,
     });
   };
 
@@ -85,6 +86,9 @@ export default function RolePermissionsPage() {
       add: getActionValue(resourceKey, "add"),
       edit: getActionValue(resourceKey, "edit"),
       view: getActionValue(resourceKey, "view"),
+      approve: getActionValue(resourceKey, "approve"),
+      export: getActionValue(resourceKey, "export"),
+      print: getActionValue(resourceKey, "print"),
       delete: getActionValue(resourceKey, "delete"),
       [action]: !getActionValue(resourceKey, action),
     });
@@ -147,7 +151,7 @@ export default function RolePermissionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Role Permissions"
-        description="Choose a role and set add, edit, view, and delete access for each module"
+        description="Choose a role and set access by action for each module"
       />
 
       <div className="flex flex-wrap gap-2">

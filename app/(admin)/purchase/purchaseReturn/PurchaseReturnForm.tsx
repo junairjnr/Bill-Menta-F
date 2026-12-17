@@ -76,7 +76,7 @@ const newManualLine = (): ManualLine => ({
   itemName: "",
   qty: "",
   rate: "",
-  taxPercent: "18",
+  taxPercent: "0",
 });
 
 export default function PurchaseReturnForm({ onPendingChange }: PurchaseReturnFormProps) {
@@ -86,7 +86,7 @@ export default function PurchaseReturnForm({ onPendingChange }: PurchaseReturnFo
 
   const [returnMode, setReturnMode] = useState<ReturnMode>("invoice");
   const [invoiceId, setInvoiceId] = useState(presetInvoiceId);
-  const [returnDate, setReturnDate] = useState(new Date().toISOString().split("T")[0]);
+  const [selectedDate, setReturnDate] = useState(new Date().toISOString().split("T")[0]);
   const [notes, setNotes] = useState("");
   const [returnQtys, setReturnQtys] = useState<Record<string, string>>({});
 
@@ -138,23 +138,7 @@ export default function PurchaseReturnForm({ onPendingChange }: PurchaseReturnFo
     onPendingChange?.(isPending);
   }, [isPending, onPendingChange]);
 
-  useEffect(() => {
-    if (!allowPastDates && returnDate !== today) {
-      setReturnDate(today);
-    }
-  }, [allowPastDates, today, returnDate]);
-
-  useEffect(() => {
-    if (!returnable?.items) {
-      setReturnQtys({});
-      return;
-    }
-    const next: Record<string, string> = {};
-    for (const row of returnable.items) {
-      next[row.invoiceItemId] = "";
-    }
-    setReturnQtys(next);
-  }, [returnable]);
+  const returnDate = allowPastDates ? selectedDate : today;
 
   const rows: ReturnQtyRow[] = useMemo(() => {
     if (!returnable?.items) return [];
@@ -229,7 +213,7 @@ export default function PurchaseReturnForm({ onPendingChange }: PurchaseReturnFo
           itemId: line.itemId,
           qty: Number(line.qty),
           rate: Number(line.rate),
-          taxPercent: Number(line.taxPercent) || 18,
+          taxPercent: Number(line.taxPercent) || 0,
         }))
         .filter((line) => line.itemId && line.qty > 0);
 
@@ -357,6 +341,7 @@ export default function PurchaseReturnForm({ onPendingChange }: PurchaseReturnFo
                   options={invoiceOptions}
                   placeholder="Select invoice..."
                   onChange={(e) => {
+                    setReturnQtys({});
                     setInvoiceId(e.target.value);
                     setReturnQtys({});
                   }}
@@ -605,7 +590,7 @@ export default function PurchaseReturnForm({ onPendingChange }: PurchaseReturnFo
                                     taxPercent:
                                       itemData?.taxPercent != null
                                         ? String(itemData.taxPercent)
-                                        : "18",
+                                        : "0",
                                   }
                                 : l
                             )
@@ -729,7 +714,7 @@ export default function PurchaseReturnForm({ onPendingChange }: PurchaseReturnFo
                     itemName: item.name ?? "",
                     rate: String(itemPurchaseRate(item) || ""),
                     taxPercent:
-                      item.taxPercent != null ? String(item.taxPercent) : "18",
+                      item.taxPercent != null ? String(item.taxPercent) : "0",
                   })
                 : l
             )

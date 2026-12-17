@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { KEYS } from "@/app/queryKeys/keys";
 import { itemCategoryService } from "@/app/services/masterServices/itemCategory/itemCategory.service";
 import { CreateItemCategoryPayload, QueryParams } from "@/app/types";
@@ -32,7 +33,7 @@ export const useCreateItemCategory = () => {
       qc.invalidateQueries({ queryKey: ["item-categories"] });
       toast.success("Category Created Successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create category"
       );
@@ -56,7 +57,7 @@ export const useUpdateItemCategory = () => {
       qc.invalidateQueries({ queryKey: ["item-categories"] });
       toast.success("Category Updated Successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to update category"
       );
@@ -74,7 +75,7 @@ export const useDeleteItemCategory = () => {
       qc.invalidateQueries({ queryKey: ["item-categories"] });
       toast.success("Category Deleted Successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to delete category"
       );

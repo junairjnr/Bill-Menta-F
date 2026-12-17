@@ -168,7 +168,8 @@ const LoginPage = () => {
         onSuccess: () => {
           router.push("/dashboard");
         },
-        onError: (error: any) => {
+        onError: (failure: unknown) => {
+          const error = failure as import("@/app/types").ApiFailure;
           setErrorMsg(
             error?.response?.data?.message ||
               "Invalid credentials, please try again."

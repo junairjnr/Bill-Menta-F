@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 // hooks/useWarehouse.ts
 import { warehouseService } from "@/app/services/warehouseServices/warehouse.service";
 import { CreateWarehousePayload, QueryParams } from "@/app/types";
@@ -27,7 +28,7 @@ export const useCreateWarehouse = () => {
       qc.invalidateQueries({ queryKey: ["warehouses"] });
       toast.success("Warehouse created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create warehouse"
       );
@@ -60,7 +61,7 @@ export const useDeleteWarehouse = () => {
       qc.invalidateQueries({ queryKey: ["warehouses"] });
       toast.success("Warehouse deleted");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to delete warehouse"
       );

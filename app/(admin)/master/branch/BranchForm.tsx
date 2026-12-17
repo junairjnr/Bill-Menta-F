@@ -142,9 +142,7 @@ const BranchForm = ({
           <input
             type={type}
             name={name}
-            value={name
-              .split(".")
-              .reduce((obj: any, key) => obj?.[key], values)}
+            value={getIn(values, name) ?? ""}
             onChange={handleChange}
             onBlur={handleBlur}
             placeholder={placeholder}

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { expenseService } from "@/app/services/expense/expense.service";
@@ -26,7 +27,7 @@ export const useCreateExpense = () => {
       qc.invalidateQueries({ queryKey: ["report-expense"] });
       toast.success("Expense saved");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to save expense");
     },
   });
@@ -43,7 +44,7 @@ export const useUpdateExpense = () => {
       qc.invalidateQueries({ queryKey: ["report-expense"] });
       toast.success("Expense updated");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to update expense");
     },
   });
@@ -59,7 +60,7 @@ export const useDeleteExpense = () => {
       qc.invalidateQueries({ queryKey: ["report-expense"] });
       toast.success("Expense cancelled");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to cancel expense");
     },
   });

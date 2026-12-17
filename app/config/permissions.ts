@@ -1,5 +1,8 @@
+import { registers } from "./registers";
+
 export type ViewPermissionKey =
   | "dashboard"
+  | "stock.transfer"
   | "master.product"
   | "master.customer"
   | "master.category"
@@ -49,7 +52,9 @@ export interface UserPermissions {
 }
 
 export const PATH_PERMISSION_MAP: Record<string, ViewPermissionKey> = {
+  ...Object.fromEntries(registers.map(r => ["/reports/register/" + r.key, r.permissionKey])),
   "/dashboard": "dashboard",
+  "/master/transfers": "stock.transfer",
   "/master/product": "master.product",
   "/master/customer": "master.customer",
   "/master/category": "master.category",
@@ -101,7 +106,7 @@ export const getPermissionForPath = (pathname: string): ViewPermissionKey | null
   return match ? match[1] : null;
 };
 
-export type PermissionAction = "view" | "add" | "edit" | "delete";
+export type PermissionAction = "view" | "add" | "edit" | "delete" | "export" | "print" | "approve";
 
 export const permissionActionKey = (resourceKey: string, action: PermissionAction) =>
   `${resourceKey}.${action}`;

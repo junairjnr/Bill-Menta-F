@@ -85,7 +85,7 @@ export function InvoicePaymentAccountSelect({
 }: InvoicePaymentAccountSelectProps) {
   const { data: bankData } = useBankAccounts();
   const bankAccounts = bankData?.data ?? [];
-  const bankOptions = bankAccounts.map((bank: any) => ({
+  const bankOptions = bankAccounts.map((bank) => ({
     label: `${bank.accountName}${bank.bankName ? ` — ${bank.bankName}` : ""}`,
     value: bank._id,
   }));

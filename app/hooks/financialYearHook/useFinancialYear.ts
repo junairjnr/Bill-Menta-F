@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import toast from "react-hot-toast";
@@ -41,15 +42,13 @@ export const useCreateFY = () => {
   return useMutation({
     mutationFn: (payload: { startYear: number }) => fyService.create(payload),
 
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: ["financial-years"],
-      });
-
+    onSuccess: async year => {
+      useFYStore.getState().setActiveFY(year);
+      await qc.invalidateQueries();
       toast.success("Financial year created");
     },
 
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create financial year"
       );
@@ -63,19 +62,13 @@ export const useSwitchFY = () => {
   return useMutation({
     mutationFn: (id: string) => fyService.switchFY(id),
 
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: ["financial-years"],
-      });
-
-      qc.invalidateQueries({
-        queryKey: ["financial-years", "active"],
-      });
-
+    onSuccess: async year => {
+      useFYStore.getState().setActiveFY(year);
+      await qc.invalidateQueries();
       toast.success("Financial year switched");
     },
 
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to switch financial year"
       );
@@ -97,7 +90,7 @@ export const useDeleteFY = () => {
       toast.success("Financial year deleted");
     },
 
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to delete financial year"
       );

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import {
   receiptService,
   vendorPaymentService,
@@ -58,7 +59,7 @@ export const useCreateVoucher = (voucherType: VoucherType) => {
           : "Payment saved successfully"
       );
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to save voucher");
     },
   });

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { taxMasterService } from "@/app/services/masterServices/taxMaster/taxMaster.service";
 import { CreateTaxMasterPayload, QueryParams } from "@/app/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ export const useCreateTaxMaster = () => {
       qc.invalidateQueries({ queryKey: ["tax-masters"] });
       toast.success("Tax master created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to create tax master");
     },
   });
@@ -44,7 +45,7 @@ export const useUpdateTaxMaster = () => {
       qc.invalidateQueries({ queryKey: ["tax-masters"] });
       toast.success("Tax master updated successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to update tax master");
     },
   });
@@ -58,7 +59,7 @@ export const useDeleteTaxMaster = () => {
       qc.invalidateQueries({ queryKey: ["tax-masters"] });
       toast.success("Tax master deleted successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(error?.response?.data?.message || "Failed to delete tax master");
     },
   });

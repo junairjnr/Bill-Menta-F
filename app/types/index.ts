@@ -24,7 +24,7 @@ export interface QueryParams {
   limit?: number;
   search?: string;
   isActive?: boolean;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 // ── Auth ──────────────────────────────────────────────────────
@@ -421,6 +421,7 @@ export interface PurchaseItem {
   discountAmt?: number;
   taxableValue: number;
   taxPercent: number;
+  igst?: number;
   sgst: number;
   cgst: number;
   total: number;
@@ -439,6 +440,7 @@ export interface PurchaseItemRow {
   discountAmt: number;
   taxableValue: number;
   taxPercent: number;
+  igst?: number;
   sgst: number;
   cgst: number;
   total: number;
@@ -461,6 +463,7 @@ export interface InvoicePaymentLine {
 export interface CreatePurchasePayload {
   vendorId: string;
   vendorInvoiceNo: string;
+  dueDate?: string;
   purchaseDate: string;
   warehouseId: string;
   items: PurchaseItem[];
@@ -472,10 +475,25 @@ export interface CreatePurchasePayload {
   cashDiscountAmt?: number;
 }
 
-export interface PurchaseInvoice {
+interface InvoiceReview {
+  createdBy?: string;
+  cancellation?: {
+    _id: string;
+    requestedBy: string;
+    requestedAt: string;
+    status: "pending" | "approved" | "rejected";
+    reason: string;
+    reviewedBy?: string;
+    reviewedAt?: string;
+    comment?: string;
+  };
+}
+
+export interface PurchaseInvoice extends InvoiceReview {
   _id: string;
   invoiceNo: string;
   vendorInvoiceNo: string;
+  dueDate?: string;
   purchaseDate: string;
   vendorId: { _id: string; name: string; phone: string };
   vendorSnapshot: {
@@ -487,8 +505,9 @@ export interface PurchaseInvoice {
     address: string;
   };
   warehouseId: { _id: string; name: string; code: string };
-  items: PurchaseItem[];
+  items: (Omit<PurchaseItem, "itemId" | "uomId"> & Pick<InvoiceLine, "itemId" | "uomId">)[];
   netAmount: number;
+  totalIGST?: number;
   totalSGST: number;
   totalCGST: number;
   totalTax: number;
@@ -546,9 +565,25 @@ export type PaymentStatus = "pending" | "partial" | "paid" | "unpaid";
 export type VoucherType = "receipt" | "payment";
 
 // ── Sales Invoice ─────────────────────────────────────────────
-export interface SalesInvoice {
+export type InvoiceLine = Omit<PurchaseItem, "itemId" | "uomId"> & {
+  _id?: string;
+  description?: string;
+  itemId: string | Pick<Item, "_id" | "name" | "code" | "hsnCode">;
+  uomId: string | Item["uomId"];
+  baseRate: number;
+  priceLevelPct: number;
+  discount: number;
+};
+export type SelectedProduct = Omit<Partial<Item>, "uomId"> & {
+  id?: string;
+  hsn?: string;
+  uomId?: string | Item["uomId"];
+};
+
+export interface SalesInvoice extends InvoiceReview {
   _id: string;
   invoiceNo: string;
+  dueDate?: string;
   invoiceDate: string;
   salesType: "retail" | "wholesale";
   priceLevelId?: { _id: string; name: string; taxPercent: number };
@@ -563,7 +598,7 @@ export interface SalesInvoice {
     address: string;
   };
   warehouseId: { _id: string; name: string; code: string };
-  items: any[];
+  items: InvoiceLine[];
   netAmount: number;
   totalSGST: number;
   totalCGST: number;
@@ -590,12 +625,13 @@ export interface SalesInvoice {
 }
 
 export interface CreateSalesPayload {
+  dueDate?: string;
   invoiceDate: string;
   salesType: "retail" | "wholesale";
   priceLevelId?: string;
   customerId: string;
   warehouseId: string;
-  items: any[];
+  items: PurchaseItem[];
   notes?: string;
   cashDiscountPercent?: number;
   cashDiscountAmt?: number;
@@ -623,7 +659,7 @@ export interface Quotation {
     address: string;
   };
   warehouseId?: { _id: string; name: string; code: string };
-  items: any[];
+  items: InvoiceLine[];
   netAmount: number;
   totalSGST: number;
   totalCGST: number;
@@ -653,7 +689,7 @@ export interface CreateQuotationPayload {
   priceLevelId?: string;
   customerId: string;
   warehouseId?: string;
-  items: any[];
+  items: PurchaseItem[];
   notes?: string;
   cashDiscountPercent?: number;
   cashDiscountAmt?: number;
@@ -661,6 +697,7 @@ export interface CreateQuotationPayload {
 
 // ── Purchase Return ───────────────────────────────────────────
 export interface ReturnableItem {
+  needsCost?: boolean;
   invoiceItemId: string;
   slNo: number;
   itemId: string;
@@ -715,6 +752,7 @@ export interface PurchaseReturnItem {
   qty: number;
   taxPercent: number;
   taxableValue: number;
+  igst?: number;
   sgst: number;
   cgst: number;
   total: number;
@@ -743,6 +781,7 @@ export interface PurchaseReturn {
   warehouseId: { _id: string; name: string; code: string };
   items: PurchaseReturnItem[];
   netAmount: number;
+  totalIGST?: number;
   totalSGST: number;
   totalCGST: number;
   totalTax: number;
@@ -766,6 +805,8 @@ export interface SalesReturnableData {
 }
 
 export interface CreateSalesReturnItem {
+  avgCost?: number;
+  taxPercent?: number;
   invoiceItemId?: string;
   itemId?: string;
   qty: number;
@@ -799,6 +840,7 @@ export interface SalesReturnItem {
   discount: number;
   discountAmt: number;
   taxableValue: number;
+  igst?: number;
   sgst: number;
   cgst: number;
   total: number;
@@ -829,6 +871,7 @@ export interface SalesReturn {
   warehouseId: { _id: string; name: string; code: string };
   items: SalesReturnItem[];
   netAmount: number;
+  totalIGST?: number;
   totalSGST: number;
   totalCGST: number;
   totalTax: number;
@@ -1027,6 +1070,7 @@ export interface StockReportRow {
   stockValue: number;
   sgst: number;
   cgst: number;
+  igst?: number;
   totalValue?: number;
 }
 
@@ -1037,6 +1081,7 @@ export interface StockReportSummary {
   totalQty?: number;
   totalSGST?: number;
   totalCGST?: number;
+  totalIGST?: number;
 }
 
 // ── Purchase Report ───────────────────────────────────────────
@@ -1048,10 +1093,11 @@ export interface PurchaseReportRow {
   vendorId: { _id: string; name: string };
   vendorSnapshot: { name: string };
   warehouseId: { _id: string; name: string };
-  items: any[];
+  items: (Omit<PurchaseItem, "itemId" | "uomId"> & Pick<InvoiceLine, "itemId" | "uomId">)[];
   netAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
   status: string;
@@ -1062,6 +1108,7 @@ export interface PurchaseReportSummary {
   totalNetAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
 }
@@ -1079,6 +1126,7 @@ export interface SalesReportRow {
   netAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
   status: string;
@@ -1091,6 +1139,7 @@ export interface SalesReportSummary {
   totalNetAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
 }
@@ -1177,6 +1226,7 @@ export interface PurchaseHistoryRow {
   taxableValue: number;
   sgst:         number;
   cgst:         number;
+  igst?: number;
   total:        number;
   taxPercent:   number;
 }
@@ -1188,6 +1238,7 @@ export interface PurchaseHistorySummary {
   totalTaxable: number;
   totalSGST?:   number;
   totalCGST?:   number;
+  totalIGST?: number;
   avgRate:      number;
   minRate:      number;
   maxRate:      number;
@@ -1215,6 +1266,7 @@ export interface SalesHistoryRow {
   taxableValue:  number;
   sgst:          number;
   cgst:          number;
+  igst?: number;
   total:         number;
 }
 
@@ -1227,6 +1279,7 @@ export interface SalesHistorySummary {
   totalTaxable:  number;
   totalSGST?:    number;
   totalCGST?:    number;
+  totalIGST?: number;
   totalDiscount: number;
   avgRate:       number;
   minRate:       number;
@@ -1255,6 +1308,7 @@ export interface SalesReturnHistoryRow {
   taxableValue: number;
   sgst: number;
   cgst: number;
+  igst?: number;
   total: number;
 }
 
@@ -1267,6 +1321,7 @@ export interface SalesReturnHistorySummary {
   totalTaxable: number;
   totalSGST?: number;
   totalCGST?: number;
+  totalIGST?: number;
   avgRate: number;
 }
 
@@ -1287,6 +1342,7 @@ export interface PurchaseReturnHistoryRow {
   taxableValue: number;
   sgst: number;
   cgst: number;
+  igst?: number;
   total: number;
 }
 
@@ -1297,6 +1353,7 @@ export interface PurchaseReturnHistorySummary {
   totalTaxable: number;
   totalSGST?: number;
   totalCGST?: number;
+  totalIGST?: number;
   avgRate: number;
 }
 
@@ -1311,6 +1368,7 @@ export interface SalesReturnReportRow {
   netAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
   status: string;
@@ -1323,6 +1381,7 @@ export interface SalesReturnReportSummary {
   totalNetAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
 }
@@ -1337,6 +1396,7 @@ export interface PurchaseReturnReportRow {
   netAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
   status: string;
@@ -1347,6 +1407,7 @@ export interface PurchaseReturnReportSummary {
   totalNetAmount: number;
   totalSGST: number;
   totalCGST: number;
+  totalIGST?: number;
   totalTax: number;
   grandTotal: number;
 }
@@ -1390,4 +1451,8 @@ export interface ExpenseReportRow {
 export interface ExpenseReportSummary {
   totalAmount: number;
   count: number;
+}
+export interface ApiFailure {
+  message?: string;
+  response?: { data?: { message?: string } };
 }

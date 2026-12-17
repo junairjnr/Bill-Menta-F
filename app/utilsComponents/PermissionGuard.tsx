@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { usePermissions } from "@/app/hooks/usePermissions";
 import { getPermissionForPath } from "@/app/config/permissions";
@@ -14,6 +14,8 @@ function GuardPlaceholder({ message }: { message: string }) {
   );
 }
 
+const subscribe = () => () => {};
+
 export default function PermissionGuard({
   children,
 }: {
@@ -21,12 +23,8 @@ export default function PermissionGuard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { canView, isLoading, permissions } = usePermissions();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const { canView, canAction, isLoading, permissions } = usePermissions();
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   const isAuthenticated = mounted && tokenUtils.isAuthenticated();
 
@@ -54,12 +52,12 @@ export default function PermissionGuard({
     return <GuardPlaceholder message="Redirecting to login..." />;
   }
 
-  if (isLoading && !permissions) {
+  if (!permissions) {
     return <GuardPlaceholder message="Loading..." />;
   }
 
   const key = getPermissionForPath(pathname);
-  if (key && permissions && !canView(key)) {
+  if (key && (!canView(key) || (pathname.endsWith("/add") && !canAction(key, "add")) || (pathname.split("/").includes("edit") && !canAction(key, "edit")))) {
     return <GuardPlaceholder message="You do not have permission to view this page." />;
   }
 

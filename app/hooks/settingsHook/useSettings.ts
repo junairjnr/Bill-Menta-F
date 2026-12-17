@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { settingsService } from "../../services/settings/settings.service";
 import toast from "react-hot-toast";
@@ -31,7 +32,7 @@ export const useUpdateRolePermissions = () => {
       toast.success("Role permissions updated");
       qc.invalidateQueries({ queryKey: ["role-permissions"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to update permissions");
     },
   });
@@ -51,7 +52,7 @@ export const useUpdateCompanySettings = () => {
       toast.success("Company updated");
       qc.invalidateQueries({ queryKey: ["company-settings"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to update company");
     },
   });
@@ -86,7 +87,7 @@ export const useCreateRole = () => {
       toast.success("Role created");
       qc.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to create role");
     },
   });
@@ -101,7 +102,7 @@ export const useUpdateRole = () => {
       toast.success("Role updated");
       qc.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to update role");
     },
   });
@@ -115,7 +116,7 @@ export const useDeleteRole = () => {
       toast.success("Role deleted");
       qc.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to delete role");
     },
   });

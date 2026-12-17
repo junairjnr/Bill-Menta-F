@@ -88,7 +88,7 @@ export function mergeDuplicateInvoiceItems<
 }
 
 /** Product master: GST applies only when a tax slab (taxMasterId) is set. */
-export function resolveProductTaxFromItem(item: any): {
+export function resolveProductTaxFromItem(item: import("@/app/types").SelectedProduct): {
   taxPercent: number;
   taxMasterId: string;
 } {

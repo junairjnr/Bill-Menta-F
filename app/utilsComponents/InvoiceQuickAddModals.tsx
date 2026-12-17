@@ -38,19 +38,20 @@ export default function InvoiceQuickAddModals({
 }: InvoiceQuickAddModalsProps) {
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    if (!active) setPending(false);
-  }, [active]);
+  const close = () => {
+    setPending(false);
+    onClose();
+  };
 
   return (
     <>
       <QuickAddDialog
         open={active === "party"}
-        onOpenChange={(open) => !open && onClose()}
+        onOpenChange={(open) => !open && close()}
         title={mode === "sales" ? "Add Customer" : "Add Vendor"}
         footerButtons={customerFormFooterButtons({
           isPending: pending,
-          onCancel: onClose,
+          onCancel: close,
         })}
       >
         <CustomerForm
@@ -82,11 +83,11 @@ export default function InvoiceQuickAddModals({
 
       <QuickAddDialog
         open={active === "warehouse"}
-        onOpenChange={(open) => !open && onClose()}
+        onOpenChange={(open) => !open && close()}
         title="Add Warehouse"
         footerButtons={warehouseFormFooterButtons({
           isPending: pending,
-          onCancel: onClose,
+          onCancel: close,
         })}
       >
         <WarehouseForm
@@ -102,11 +103,11 @@ export default function InvoiceQuickAddModals({
 
       <QuickAddDialog
         open={active === "product"}
-        onOpenChange={(open) => !open && onClose()}
+        onOpenChange={(open) => !open && close()}
         title="Add Product"
         footerButtons={productFormFooterButtons({
           isPending: pending,
-          onCancel: onClose,
+          onCancel: close,
         })}
       >
         <ProductForm

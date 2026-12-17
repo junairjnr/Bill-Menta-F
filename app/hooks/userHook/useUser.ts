@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { userService } from "../../services/user/user.services";
 import toast from "react-hot-toast";
@@ -24,7 +25,7 @@ export const useCreateUser = () => {
       toast.success("User created");
       qc.invalidateQueries({ queryKey: ["users"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to create user");
     },
   });
@@ -39,7 +40,7 @@ export const useUpdateUser = () => {
       toast.success("User updated");
       qc.invalidateQueries({ queryKey: ["users"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to update user");
     },
   });
@@ -53,7 +54,7 @@ export const useDeactivateUser = () => {
       toast.success("User deactivated");
       qc.invalidateQueries({ queryKey: ["users"] });
     },
-    onError: (err: any) => {
+    onError: (err: ApiFailure) => {
       toast.error(err?.response?.data?.message || "Failed to deactivate user");
     },
   });

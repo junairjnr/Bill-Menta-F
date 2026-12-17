@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { purchaseReturnService } from "@/app/services/purchaseServices/purchaseReturn.service";
 import { CreatePurchaseReturnPayload } from "@/app/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,7 +41,7 @@ export const useCreatePurchaseReturn = () => {
       qc.invalidateQueries({ queryKey: ["stock-ledger"] });
       toast.success("Purchase return created successfully");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to create purchase return"
       );

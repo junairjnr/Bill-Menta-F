@@ -1,5 +1,7 @@
 "use client";
 
+import type { SelectedProduct, Customer } from "@/app/types";
+
 import { useFormik, FieldArray, FormikProvider, getIn } from "formik";
 import * as Yup from "yup";
 import { useRouter } from "next/navigation";
@@ -19,7 +21,7 @@ import {
 import { itemService } from "@/app/services/masterServices/item/item.service";
 import { toOption, type SelectOption } from "@/app/formComponents/selectTypes";
 import { SalesItemRow } from "@/app/types";
-import { useBranchStore } from "@/app/store/branch/branch.store";
+import { useCurrentBranch } from "@/app/hooks/branchHook/useCurrentBranch";
 import { QUOTATION_FORM_ID } from "@/app/utilsComponents/form-footer";
 import FormSelect from "@/app/formComponents/FormSelect";
 import FormSelectWithAdd from "@/app/formComponents/FormSelectWithAdd";
@@ -88,7 +90,7 @@ const emptyRow = (): SalesItemRow => ({
   defaultTaxMasterId: "",
 });
 
-const resolveItemTax = (item: any) => {
+const resolveItemTax = (item: SelectedProduct) => {
   const taxMaster =
     typeof item?.taxMasterId === "object" && item.taxMasterId
       ? item.taxMasterId
@@ -149,7 +151,7 @@ export default function QuotationForm({
   useEffect(() => {
     onPendingChange?.(isPending);
   }, [isPending, onPendingChange]);
-  const activeBranch = useBranchStore((s) => s.activeBranch);
+  const { data: activeBranch } = useCurrentBranch();
 
   const { data: priceLevelData } = usePriceLevels();
   const { data: taxMasterData } = useTaxMasters({
@@ -319,8 +321,10 @@ export default function QuotationForm({
     setFieldTouched,
   } = formik;
 
-  valuesRef.current = values;
-  activePriceLevelPctRef.current = activePriceLevelPct;
+  useEffect(() => {
+    valuesRef.current = values;
+    activePriceLevelPctRef.current = activePriceLevelPct;
+  }, [values, activePriceLevelPct]);
 
   const supplierStateCode = useMemo(
     () =>
@@ -401,7 +405,7 @@ export default function QuotationForm({
   const handlePriceLevelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value;
     setFieldValue("priceLevelId", id);
-    const pl = priceLevels.find((p: any) => p._id === id);
+    const pl = priceLevels.find((p) => p._id === id);
     const pct = Number(pl?.taxPercent ?? 0);
     setActivePriceLevelPct(pct);
     const updatedItems = values.items.map((row) =>
@@ -415,8 +419,8 @@ export default function QuotationForm({
     setFieldValue("items", updatedItems);
   };
 
-  const fillCustomerDetails = (customerId: string, customerData?: any) => {
-    const customer = customerData;
+  const fillCustomerDetails = (customerId: string, customerData?: unknown) => {
+    const customer = customerData as Customer | undefined;
     if (customer) {
       setCustomerDetails({
         gstin: customer.gstin || "",
@@ -447,7 +451,7 @@ export default function QuotationForm({
     setQuickAdd("product");
   };
 
-  const applyItemToRow = (index: number, item: any) => {
+  const applyItemToRow = (index: number, item: SelectedProduct) => {
     const current = valuesRef.current.items[index] ?? emptyRow();
     const priceLevelPct = activePriceLevelPctRef.current;
     const { taxPercent, taxMasterId } = resolveItemTax(item);
@@ -481,14 +485,14 @@ export default function QuotationForm({
   const handleItemSelect = async (
     index: number,
     itemId: string,
-    itemData?: any
+    itemData?: unknown
   ) => {
     if (!itemId) {
       updateRow(index, { ...emptyRow(), slNo: index + 1 });
       return;
     }
 
-    let item = itemData;
+    let item = itemData as SelectedProduct | undefined;
     if (!item) {
       try {
         item = await itemService.getOne(itemId);
@@ -772,7 +776,7 @@ export default function QuotationForm({
                 value={values.priceLevelId}
                 enterNav
                 placeholder="Select price level (optional)"
-                options={priceLevels.map((pl: any) => ({
+                options={priceLevels.map((pl) => ({
                   label: `${pl.name} (${pl.taxPercent}%)`,
                   value: pl._id,
                 }))}

@@ -58,7 +58,7 @@ export default function ReceiptPaymentForm({
   const presetInvoice = isReceipt ? presetSalesInvoice : presetPurchaseInvoice;
 
   const { data: customerData } = useCustomers({ limit: DROPDOWN_LIMIT, isActive: true });
-  const parties = (customerData?.data ?? []).filter((c: any) =>
+  const parties = (customerData?.data ?? []).filter((c) =>
     isReceipt ? c.type === "sales" : c.type === "purchase"
   );
   const { data: bankData } = useBankAccounts();
@@ -124,7 +124,7 @@ export default function ReceiptPaymentForm({
       }
 
       const totalAdjusted = validAllocations.reduce((s, a) => s + a.amountAdjusted, 0);
-      if (Math.abs(totalAdjusted - Number(values.totalAmount)) > 0.01) {
+      if (Math.round(totalAdjusted * 100) !== Math.round(Number(values.totalAmount) * 100)) {
         toast.error(
           `Adjusted ₹${totalAdjusted.toFixed(2)} must equal voucher amount ₹${Number(values.totalAmount).toFixed(2)}`
         );
@@ -137,7 +137,7 @@ export default function ReceiptPaymentForm({
           ...(isReceipt
             ? { customerId: values.partyId }
             : { vendorId: values.partyId }),
-          paymentMode: values.paymentMode as any,
+          paymentMode: values.paymentMode as import("@/app/types").PaymentMode,
           bankAccountId: values.bankAccountId || undefined,
           referenceNo: values.referenceNo,
           totalAmount: Number(values.totalAmount),
@@ -169,7 +169,7 @@ export default function ReceiptPaymentForm({
   const invoiceSummary = outstandingData?.summary;
   const appliedPreset = useRef(false);
   const allocationsRef = useRef<AllocationRow[]>([]);
-  allocationsRef.current = values.allocations;
+  useEffect(() => { allocationsRef.current = values.allocations; }, [values.allocations]);
 
   const sortAllocationsOldestFirst = (rows: AllocationRow[]) =>
     [...rows].sort((a, b) => {
@@ -330,7 +330,7 @@ export default function ReceiptPaymentForm({
                 required
                 disabled={invoiceMode}
                 placeholder={`Select ${isReceipt ? "customer" : "vendor"}`}
-                options={parties.map((c: any) => ({ label: c.name, value: c._id }))}
+                options={parties.map((c) => ({ label: c.name, value: c._id }))}
                 onChange={(e) => {
                   setFieldValue("partyId", e.target.value);
                   setFieldValue("allocations", []);
@@ -375,7 +375,7 @@ export default function ReceiptPaymentForm({
                   value={values.bankAccountId}
                   required
                   placeholder="Select bank account"
-                  options={bankAccounts.map((b: any) => ({
+                  options={bankAccounts.map((b) => ({
                     label: `${b.accountName} — ${b.bankName} (${String(b.accountNumber).slice(-4)})`,
                     value: b._id,
                   }))}

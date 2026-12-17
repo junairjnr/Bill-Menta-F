@@ -161,8 +161,8 @@ export default function SalesReturnViewPage() {
                   <th className="px-4 py-3 text-right font-medium">Qty</th>
                   <th className="px-4 py-3 text-right font-medium">Disc%</th>
                   <th className="px-4 py-3 text-right font-medium">Taxable Value</th>
-                  <th className="px-4 py-3 text-right font-medium">SGST(9%)</th>
-                  <th className="px-4 py-3 text-right font-medium">CGST(9%)</th>
+                  <th className="px-4 py-3 text-right font-medium">{ret.totalIGST ? "IGST" : "SGST"}</th>
+                  <th className="px-4 py-3 text-right font-medium">CGST</th>
                   <th className="px-4 py-3 text-right font-medium">Total</th>
                 </tr>
               </thead>
@@ -191,7 +191,7 @@ export default function SalesReturnViewPage() {
                       {item.discount > 0 ? `${item.discount}%` : "—"}
                     </td>
                     <td className="px-4 py-3 text-right">₹{item.taxableValue.toFixed(2)}</td>
-                    <td className="px-4 py-3 text-right">₹{item.sgst.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right">₹{(item.igst || item.sgst).toFixed(2)}</td>
                     <td className="px-4 py-3 text-right">₹{item.cgst.toFixed(2)}</td>
                     <td className="px-4 py-3 text-right font-semibold">₹{item.total.toFixed(2)}</td>
                   </tr>
@@ -208,11 +208,11 @@ export default function SalesReturnViewPage() {
                 <span className="font-medium">₹ {ret.netAmount.toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-b py-1.5 text-gray-600">
-                <span>Total SGST (9%)</span>
-                <span>₹ {ret.totalSGST.toFixed(2)}</span>
+                <span>Total {ret.totalIGST ? "IGST" : "SGST"}</span>
+                <span>₹ {(ret.totalIGST || ret.totalSGST).toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-b py-1.5 text-gray-600">
-                <span>Total CGST (9%)</span>
+                <span>Total CGST</span>
                 <span>₹ {ret.totalCGST.toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-b py-1.5 text-gray-600">

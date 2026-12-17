@@ -44,7 +44,7 @@ export default function VendorPaymentListPage() {
 
   const { data: customerData } = useCustomers({ limit: DROPDOWN_LIMIT });
   const vendors = Array.isArray(customerData?.data)
-    ? customerData.data.filter((c: any) => c.type === "purchase")
+    ? customerData.data.filter((c) => c.type === "purchase")
     : [];
 
   const { data, isLoading, isError } = useVouchers("payment", {
@@ -142,7 +142,7 @@ export default function VendorPaymentListPage() {
               className={`${inputClass} min-w-[160px]`}
             >
               <option value="">All Vendors</option>
-              {vendors.map((v: any) => (
+              {vendors.map((v) => (
                 <option key={v._id} value={v._id}>
                   {v.name}
                 </option>

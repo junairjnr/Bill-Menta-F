@@ -1094,7 +1094,7 @@ const ProductPage = () => {
 
             <tbody>
               {customers?.length > 0 ? (
-                customers?.map((customer: any, index: number) => (
+                customers?.map((customer, index: number) => (
                   <tr
                     key={customer._id}
                     onClick={() => handleView(customer._id)}

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@/app/types";
 import { bankAccountService } from "@/app/services/bank/bank.services";
 import { CreateBankAccountPayload } from "@/app/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ export const useCreateBankAccount = () => {
       qc.invalidateQueries({ queryKey: ["bank-accounts"] });
       toast.success("Bank account added");
     },
-    onError: (error: any) => {
+    onError: (error: ApiFailure) => {
       toast.error(
         error?.response?.data?.message || "Failed to add bank account"
       );

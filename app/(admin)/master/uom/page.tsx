@@ -65,7 +65,7 @@ const UOMPage = () => {
     return (
       <BackPanel>
         <div className="flex items-center justify-center h-64">
-          <p className="text-gray-400 text-sm">Loading uom's...</p>
+          <p className="text-gray-400 text-sm">Loading units…</p>
         </div>
       </BackPanel>
     );
